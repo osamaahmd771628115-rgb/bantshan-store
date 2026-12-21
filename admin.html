@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>لوحة تحكم صاحب المحل - بن طشان للهواتف</title>
+    <style>
+        body {
+            font-family: Tahoma, Arial, sans-serif;
+            background: #0f172a;
+            color: #f8fafc;
+            margin: 0;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: auto;
+        }
+
+        .card {
+            background: #1e293b;
+            padding: 20px;
+            border-radius: 12px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
+        }
+
+        h1,
+        h2 {
+            color: #38bdf8;
+            margin-top: 0;
+        }
+
+        input,
+        select,
+        button {
+            width: 100%;
+            padding: 12px;
+            margin: 8px 0;
+            border-radius: 8px;
+            border: 1px solid #334155;
+            font-size: 15px;
+            box-sizing: border-box;
+        }
+
+        input,
+        select {
+            background: #0f172a;
+            color: #fff;
+        }
+
+        button {
+            background: #0284c7;
+            color: white;
+            border: none;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: #0369a1;
+        }
+
+        .btn-green {
+            background: #16a34a;
+        }
+
+        .btn-red {
+            background: #dc2626;
+            width: auto;
+            padding: 6px 12px;
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .stat-box {
+            background: #1e293b;
+            padding: 20px;
+            border-radius: 12px;
+            text-align: center;
+            border-bottom: 4px solid #38bdf8;
+        }
+
+        .stat-box h3 {
+            margin: 0;
+            font-size: 16px;
+            color: #94a3b8;
+        }
+
+        .stat-box p {
+            font-size: 26px;
+            font-weight: bold;
+            margin: 10px 0 0;
+            color: #22c55e;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+        }
+
+        th,
+        td {
+            padding: 10px;
+            border-bottom: 1px solid #334155;
+            text-align: center;
+        }
+
+        img.thumb {
+            width: 50px;
+            height: 50px;
+            object-fit: cover;
+            border-radius: 6px;
+        }
+
+        #dashboard {
+            display: none;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <div id="login-box" class="card" style="max-width: 400px; margin: 80px auto; text-align: center;">
+            <h2>🔒 دخول صاحب المحل</h2>
+            <input type="password" id="admin-pass" placeholder="أدخل كلمة المرور">
+            <button onclick="login()">دخول</button>
+        </div>
+
+        <div id="dashboard">
+            <h1>📱 لوحة إدارة متجر بن طشان للهواتف</h1>
+
+            <div class="stats">
+                <div class="stat-box">
+                    <h3>إجمالي المبيعات</h3>
+                    <p id="total-sales">0 ريال</p>
+                </div>
+                <div class="stat-box">
+                    <h3>صافي الأرباح</h3>
+                    <p id="total-profit">0 ريال</p>
+                </div>
+                <div class="stat-box">
+                    <h3>عدد الجوالات المضافة</h3>
+                    <p id="total-phones">0</p>
+                </div>
+            </div>
+
+            <div class="card">
+                <h2>➕ إضافة جوال جديد للمعرض</h2>
+                <select id="p-brand">
+                    <option value="iphone">آيفون (iPhone)</option>
+                    <option value="galaxy">سامسونج (Galaxy)</option>
+                    <option value="redmi">شاومي / ريدمي (Redmi)</option>
+                    <option value="huawei">هواوي (Huawei)</option>
+                    <option value="vivo">فيفو (Vivo)</option>
+                    <option value="lg">إل جي (LG)</option>
+                </select>
+                <input type="text" id="p-name" placeholder="اسم الجوال (مثال: iPhone 15 Pro Max)">
+                <input type="text" id="p-memory" placeholder="الذاكرة / المواصفات (مثال: 256GB)">
+                <input type="number" id="p-buy" placeholder="سعر الشراء / التكلفة (لحساب الربح سرياً)">
+                <input type="number" id="p-sell" placeholder="سعر البيع للزبائن">
+                <label>اختر صورة الجوال:</label>
+                <input type="file" id="p-image" accept="image/*">
+                <button onclick="addPhone()" id="add-btn">نشر الجوال في الموقع</button>
+            </div>
+
+            <div class="card">
+                <h2>💰 تسجيل عملية بيع (لحساب الأرباح)</h2>
+                <select id="sale-phone-select"></select>
+                <input type="number" id="sale-qty" value="1" min="1" placeholder="الكمية المباعة">
+                <button class="btn-green" onclick="recordSale()">تأكيد البيع وإضافة الربح</button>
+            </div>
+
+            <div class="card">
+                <h2>📋 إدارة الجوالات والأسعار</h2>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>الصورة</th>
+                            <th>الجوال</th>
+                            <th>الشركة</th>
+                            <th>سعر البيع</th>
+                            <th>إجراءات</th>
+                        </tr>
+                    </thead>
+                    <tbody id="phones-list"></tbody>
+                </table>
+            </div>
+
+            <div class="card">
+                <h2>🔑 تغيير كلمة مرور الدخول</h2>
+                <input type="password" id="new-pass" placeholder="أدخل كلمة المرور الجديدة">
+                <button onclick="changePassword()">حفظ كلمة المرور الجديدة</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const SUPABASE_URL = 'https://' + 'xoxazpavyzylmqxliuja' + '.supabase.co';
+        const SUPABASE_KEY = 'sb_publishable_bp1SjsOSovXcbT8EQQrEBA_W4BUPrzB';
+        const HEADERS = {
+            'apikey': SUPABASE_KEY,
+            'Authorization': 'Bearer ' + SUPABASE_KEY,
+            'Content-Type': 'application/json'
+        };
+
+        function getPassword() {
+            return localStorage.getItem('store_admin_pass') || '1234';
+        }
+
+        function login() {
+            if (document.getElementById('admin-pass').value === getPassword()) {
+                document.getElementById('login-box').style.display = 'none';
+                document.getElementById('dashboard').style.display = 'block';
+                loadDashboard();
+            } else {
+                alert('كلمة المرور غير صحيحة!');
+            }
+        }
+
+        function changePassword() {
+            const newPass = document.getElementById('new-pass').value.trim();
+            if (newPass.length < 4) return alert('يرجى إدخال كلمة مرور من 4 أرقام أو أحرف على الأقل!');
+            localStorage.setItem('store_admin_pass', newPass);
+            document.getElementById('new-pass').value = '';
+            alert('تم حفظ كلمة المرور الجديدة بنجاح!');
+        }
+
+        let phonesCache = [];
+
+        async function loadDashboard() {
+            const resPhones = await fetch(`${SUPABASE_URL}/rest/v1/phones?select=*&order=id.desc`, { headers: HEADERS });
+            phonesCache = await resPhones.json() || [];
+            document.getElementById('total-phones').innerText = phonesCache.length;
+
+            const list = document.getElementById('phones-list');
+            const select = document.getElementById('sale-phone-select');
+            list.innerHTML = '';
+            select.innerHTML = '';
+
+            phonesCache.forEach(p => {
+                list.innerHTML += `
+        <tr>
+          <td><img src="${p.image_url}" class="thumb"></td>
+          <td>${p.name} (${p.memory})</td>
+          <td>${p.brand}</td>
+          <td><input type="number" value="${p.sell_price}" style="width:100px" onchange="updatePrice(${p.id}, this.value)"></td>
+          <td><button class="btn-red" onclick="deletePhone(${p.id})">حذف</button></td>
+        </tr>`;
+                select.innerHTML += `<option value="${p.id}">${p.name} - البيع: ${p.sell_price}</option>`;
+            });
+
+            const resSales = await fetch(`${SUPABASE_URL}/rest/v1/sales?select=*`, { headers: HEADERS });
+            const sales = await resSales.json() || [];
+            let totalSales = 0, totalProfit = 0;
+            sales.forEach(s => {
+                totalSales += Number(s.sell_price) * Number(s.quantity);
+                totalProfit += Number(s.profit);
+            });
+            document.getElementById('total-sales').innerText = totalSales.toLocaleString() + ' ريال';
+            document.getElementById('total-profit').innerText = totalProfit.toLocaleString() + ' ريال';
+        }
+
+        async function addPhone() {
+            const btn = document.getElementById('add-btn');
+            const brand = document.getElementById('p-brand').value;
+            const name = document.getElementById('p-name').value;
+            const memory = document.getElementById('p-memory').value || '128GB';
+            const buy_price = Number(document.getElementById('p-buy').value || 0);
+            const sell_price = Number(document.getElementById('p-sell').value);
+            const file = document.getElementById('p-image').files[0];
+
+            if (!name || !sell_price || !file) return alert('يرجى إدخال اسم الجوال، سعر البيع، واختيار صورة!');
+
+            btn.innerText = 'جاري الرفع...'; btn.disabled = true;
+            const fileName = `${Date.now()}_${file.name.replace(/\s+/g, '_')}`;
+
+            const uploadRes = await fetch(`${SUPABASE_URL}/storage/v1/object/phone-images/${fileName}`, {
+                method: 'POST',
+                headers: {
+                    'apikey': SUPABASE_KEY,
+                    'Authorization': 'Bearer ' + SUPABASE_KEY,
+                    'Content-Type': file.type
+                },
+                body: file
+            });
+
+            if (!uploadRes.ok) {
+                alert('خطأ في رفع الصورة! تأكد من إعدادات Storage في Supabase');
+                btn.innerText = 'نشر الجوال في الموقع'; btn.disabled = false;
+                return;
+            }
+
+            const imageUrl = `${SUPABASE_URL}/storage/v1/object/public/phone-images/${fileName}`;
+
+            await fetch(`${SUPABASE_URL}/rest/v1/phones`, {
+                method: 'POST',
+                headers: HEADERS,
+                body: JSON.stringify({ brand, name, memory, buy_price, sell_price, image_url: imageUrl })
+            });
+
+            alert('تم نشر الجوال في الموقع بنجاح!');
+            document.getElementById('p-name').value = '';
+            document.getElementById('p-sell').value = '';
+            document.getElementById('p-buy').value = '';
+            btn.innerText = 'نشر الجوال في الموقع'; btn.disabled = false;
+            loadDashboard();
+        }
+
+        async function updatePrice(id, newPrice) {
+            await fetch(`${SUPABASE_URL}/rest/v1/phones?id=eq.${id}`, {
+                method: 'PATCH',
+                headers: HEADERS,
+                body: JSON.stringify({ sell_price: Number(newPrice) })
+            });
+            alert('تم تحديث السعر بنجاح!');
+        }
+
+        async function deletePhone(id) {
+            if (confirm('هل أنت متأكد من حذف هذا الجوال؟')) {
+                await fetch(`${SUPABASE_URL}/rest/v1/phones?id=eq.${id}`, {
+                    method: 'DELETE',
+                    headers: HEADERS
+                });
+                loadDashboard();
+            }
+        }
+
+        async function recordSale() {
+            const phoneId = Number(document.getElementById('sale-phone-select').value);
+            const qty = Number(document.getElementById('sale-qty').value || 1);
+            const phone = phonesCache.find(p => p.id === phoneId);
+            if (!phone) return;
+
+            const profit = (Number(phone.sell_price) - Number(phone.buy_price)) * qty;
+            await fetch(`${SUPABASE_URL}/rest/v1/sales`, {
+                method: 'POST',
+                headers: HEADERS,
+                body: JSON.stringify({
+                    phone_name: phone.name, quantity: qty, buy_price: phone.buy_price, sell_price: phone.sell_price, profit
+                })
+            });
+            alert('تم تسجيل البيع وحساب الربح!');
+            loadDashboard();
+        }
+    </script>
+    <script src="./osama.js"></script>
+</body>
+
+</html>
