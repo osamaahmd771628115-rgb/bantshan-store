@@ -610,3 +610,7 @@ button, input, textarea { font: inherit; }
   .cart-item { align-items: flex-start; flex-direction: column; }
   .cart-item-actions { width: 100%; justify-content: space-between; flex-wrap: wrap; }
 }
+img {
+  object-fit: contain !important;
+  background-color: #ffffff;
+}
