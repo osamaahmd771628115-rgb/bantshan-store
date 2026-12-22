@@ -348,7 +348,21 @@ function applyStockDisplay(card, stockValue, statusValue) {
 function applyDiscountToCard(card, product) {
   if (!card || !product) return;
   const enabled = product.discount_enabled === true || product.discount_enabled === 'true';
-  if (!enabled) return;
+  if (!enabled) {
+    card.querySelector('.discount-badge')?.remove();
+    card.dataset.discountEnabled = 'false';
+    delete card.dataset.discountPercent;
+    delete card.dataset.originalPrice;
+    const priceStrong = card.querySelectorAll('.spec strong')[1];
+    if (priceStrong) {
+      const salePrice = Number(product.sell_price || 0);
+      priceStrong.textContent = salePrice > 0 ? `${salePrice.toLocaleString('ar-YE')} ريال` : 'السعر عند الطلب';
+    }
+    card.dataset.price = Number(product.sell_price || 0) > 0
+      ? `${Number(product.sell_price).toLocaleString()} ريال`
+      : 'السعر عند الطلب';
+    return;
+  }
 
   const originalPrice = Number(product.original_price || 0);
   const salePrice = Number(product.sell_price || card.dataset.price || 0);
@@ -510,7 +524,7 @@ async function loadCloudPhones() {
 
   const path = location.pathname.toLowerCase();
   const isHomePage = path.includes('7-index.html');
-  const brand = isHomePage ? null : (path.includes('galaxy') ? 'galaxy' :
+  const brand = isHomePage ? null : (path.includes('galaxy') ? 'Samsung' :
     path.includes('redmi') ? 'redmi' :
       path.includes('iphone') ? 'iphone' :
         path.includes('huawei') ? 'huawei' :
@@ -518,15 +532,18 @@ async function loadCloudPhones() {
             path.includes('lg') ? 'lg' : null);
 
   try {
-    const brandFilter = brand ? `?brand=ilike.${encodeURIComponent(brand)}&select=*&order=id.desc` : '?select=*&order=id.desc';
-    const res = await fetch(`${TSN_SUPABASE_URL}/rest/v1/phones${brandFilter}`, {
+    const res = await fetch(`${TSN_SUPABASE_URL}/rest/v1/phones?select=*&order=id.desc`, {
       headers: { apikey: TSN_SUPABASE_KEY, Authorization: `Bearer ${TSN_SUPABASE_KEY}` }
     });
     if (!res.ok) return;
     const phones = await res.json();
     if (!Array.isArray(phones)) return;
 
-    phones.forEach(p => {
+    const visiblePhones = brand ? phones.filter(p =>
+      normalizeBrand(p.brand).toLocaleLowerCase('ar') === normalizeBrand(brand).toLocaleLowerCase('ar')
+    ) : phones;
+
+    visiblePhones.forEach(p => {
       const priceText = Number(p.sell_price) > 0 ? `${Number(p.sell_price).toLocaleString()} ريال` : 'السعر عند الطلب';
       const cloudBrand = normalizeBrand(p.brand);
       const existingCard = [...productGrid.querySelectorAll('.product-card')].find(
