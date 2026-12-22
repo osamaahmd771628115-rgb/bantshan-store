@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>الإكسسوارات - بن طشان للهواتف الأمريكية</title>
+  <link rel="stylesheet" href="./smsng.css">
+</head>
+<body>
+  <div class="topbar">
+    <div class="container">
+      <span>📍 إب - السبل - جوار أكس بو شارقة</span>
+      <span>📞 771628115</span>
+    </div>
+  </div>
+  <header class="site-header">
+    <div class="container">
+      <nav class="nav">
+        <a href="7-index.html" class="brand" aria-label="بن طشان للهواتف الأمريكية">
+          <span class="brand-mark">T.S.N</span>
+          <span><strong>بن طشان</strong><small>للهواتف الأمريكية</small></span>
+        </a>
+        <button class="menu-toggle" id="menu-toggle" type="button" aria-label="فتح القائمة">☰</button>
+        <div class="nav-links" id="nav-links">
+          <a href="7-index.html">الرئيسية</a>
+          <a href="7-index.html#filter=Samsung">Samsung</a>
+          <a href="7-index.html#filter=Redmi">Redmi</a>
+          <a href="7-index.html#filter=LG">LG</a>
+          <a href="7-index.html#filter=iPhone">iPhone</a>
+          <a href="7-index.html#filter=Huawei">Huawei</a>
+          <a href="7-index.html#filter=Vivo">Vivo</a>
+          <a href="accessories.html" class="active">الإكسسوارات</a>
+        </div>
+      </nav>
+    </div>
+  </header>
+  <main>
+    <section class="catalog-hero">
+      <div class="container">
+        <h1>الإكسسوارات</h1>
+        <p>شواحن، سماعات، حمايات، وكماليات الهاتف الأصيلة والعالمية.</p>
+      </div>
+    </section>
+    <section class="section">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <h2>الإكسسوارات المتوفرة</h2>
+            <p>يتم تحديث هذه الصفحة مباشرةً من لوحة التحكم.</p>
+          </div>
+          <a href="7-index.html" class="section-link">العودة للرئيسية</a>
+        </div>
+        <div class="product-search">
+          <input type="search" id="phone-live-search" placeholder="ابحث عن إكسسوار..." aria-label="البحث عن إكسسوار">
+        </div>
+        <div id="accessories-empty" class="accessories-empty">لا توجد إكسسوارات مضافة حالياً</div>
+        <div id="accessories-grid" class="product-grid"></div>
+      </div>
+    </section>
+  </main>
+  <footer class="footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div><h3>بن طشان للهواتف الأمريكية</h3><p>متجر متخصص في الهواتف والإكسسوارات العالمية.</p></div>
+        <div><h3>روابط سريعة</h3><p><a href="7-index.html">الرئيسية</a></p><p><a href="accessories.html">الإكسسوارات</a></p></div>
+        <div><h3>تواصل معنا</h3><p>📍 إب - السبل - جوار أكس بو شارقة</p><p>📞 771628115</p></div>
+      </div>
+      <div class="footer-bottom">© 2026 بن طشان للهواتف الأمريكية. جميع الحقوق محفوظة.</div>
+    </div>
+  </footer>
+  <div id="booking-modal" class="modal" aria-hidden="true">
+    <div class="booking">
+      <button type="button" id="close-booking" class="close" aria-label="إغلاق">×</button>
+      <h2>احجز الآن</h2>
+      <p class="booking-note">املأ بياناتك وسيتم نقلك مباشرةً إلى واتساب لتأكيد الطلب.</p>
+      <form id="booking-form">
+        <div class="form-grid">
+          <div class="field"><label for="customer-name">اسم الزبون</label><input id="customer-name" name="customerName" type="text" required></div>
+          <div class="field"><label for="customer-phone">رقم الزبون</label><input id="customer-phone" name="customerPhone" type="tel" required></div>
+          <div class="field full"><label for="booking-product">المنتج</label><input id="booking-product" name="product" type="text" readonly></div>
+          <div class="field"><label for="booking-memory">المواصفات</label><input id="booking-memory" name="memory" type="text" readonly></div>
+          <div class="field"><label for="booking-price">السعر</label><input id="booking-price" name="price" type="text" readonly></div>
+          <div class="field"><label>الكمية</label><div class="quantity"><button type="button" data-change="-1">−</button><input id="booking-quantity" name="quantity" type="number" min="1" value="1" readonly><button type="button" data-change="1">+</button></div></div>
+        </div>
+        <button type="submit" class="button button-primary" style="width:100%;margin-top:18px;">تأكيد الطلب</button>
+      </form>
+    </div>
+  </div>
+  <script src="./osama.js"></script>
+</body>
+</html>

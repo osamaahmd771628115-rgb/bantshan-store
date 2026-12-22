@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
+
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -7,6 +8,7 @@
   <meta name="description" content="هواتف ريدمي في متجر بن طشان للهواتف الأمريكية.">
   <link rel="stylesheet" href="./smsng.css">
 </head>
+
 <body>
   <div class="topbar">
     <div class="container">
@@ -20,19 +22,19 @@
         <a href="7-index.html" class="brand" aria-label="بن طشان للهواتف الأمريكية">
           <span class="brand-mark">T.S.N</span>
           <span>
-            T.S.N
+            <strong>بن طشان</strong>
             <small>للهواتف الأمريكية</small>
           </span>
         </a>
         <button class="menu-toggle" id="menu-toggle" type="button" aria-label="فتح القائمة">☰</button>
         <div class="nav-links" id="nav-links">
           <a href="7-index.html">الرئيسية</a>
-          <a href="-4galaxy.html">Samsung</a>
-          <a href="0-Redmi.html">Redmi</a>
-          <a href="1-LG.html">LG</a>
-          <a href="2-iphone.html">iPhone</a>
-          <a href="3-huawei.html">Huawei</a>
-          <a href="6-vivo.html">Vivo</a>
+          <a href="7-index.html#filter=Samsung">Samsung</a>
+          <a href="7-index.html#filter=Redmi">Redmi</a>
+          <a href="7-index.html#filter=LG">LG</a>
+          <a href="7-index.html#filter=iPhone">iPhone</a>
+          <a href="7-index.html#filter=Huawei">Huawei</a>
+          <a href="7-index.html#filter=Vivo">Vivo</a>
         </div>
       </nav>
     </div>
@@ -57,7 +59,7 @@
         </div>
         <div class="product-grid">
           <article class="product-card" data-name="Redmi 10A" data-memory="64GB" data-price="42,000 ريال">
-            <div class="product-image"><img src="./0-Redmi/0-Redmi%2010A.jpg" alt="Redmi 10A"></div>
+            <div class="product-image"><img src="./0-Redmi/redmi-10a.jpg" alt="Redmi 10A"></div>
             <div class="product-info">
               <h3>Redmi 10A</h3>
               <div class="spec"><span>📱 الذاكرة</span><strong>64GB</strong></div>
@@ -72,7 +74,7 @@
           </article>
 
           <article class="product-card" data-name="Redmi 9T" data-memory="128GB" data-price="54,000 ريال">
-            <div class="product-image"><img src="./0-Redmi/Redmi-9T.jpg" alt="Redmi 9T"></div>
+            <div class="product-image"><img src="./0-Redmi/redmi-9t.jpg" alt="Redmi 9T"></div>
             <div class="product-info">
               <h3>Redmi 9T</h3>
               <div class="spec"><span>📱 الذاكرة</span><strong>128GB</strong></div>
@@ -87,7 +89,7 @@
           </article>
 
           <article class="product-card" data-name="Redmi Note 13 Pro" data-memory="256GB" data-price="90,000 ريال">
-            <div class="product-image"><img src="./0-Redmi/redmi-note13-5g-colors.webp" alt="Redmi Note 13 Pro"></div>
+            <div class="product-image"><img src="./0-Redmi/redmi-note-13-pro.webp" alt="Redmi Note 13 Pro"></div>
             <div class="product-info">
               <h3>Redmi Note 13 Pro</h3>
               <div class="spec"><span>📱 الذاكرة</span><strong>256GB</strong></div>
@@ -101,8 +103,10 @@
             </div>
           </article>
 
-          <article class="product-card" data-name="Redmi Note 14 Pro Plus" data-memory="256GB" data-price="118,000 ريال">
-            <div class="product-image"><img src="./0-Redmi/Redmi-Note-14-Pro-Plus-5G.png" alt="Redmi Note 14 Pro Plus"></div>
+          <article class="product-card" data-name="Redmi Note 14 Pro Plus" data-memory="256GB"
+            data-price="118,000 ريال">
+            <div class="product-image"><img src="./0-Redmi/redmi-note-14-pro-plus.png" alt="Redmi Note 14 Pro Plus">
+            </div>
             <div class="product-info">
               <h3>Redmi Note 14 Pro Plus</h3>
               <div class="spec"><span>📱 الذاكرة</span><strong>256GB</strong></div>
@@ -117,7 +121,7 @@
           </article>
 
           <article class="product-card" data-name="Redmi 8A" data-memory="32GB" data-price="29,000 ريال">
-            <div class="product-image"><img src="./0-Redmi/Redmi%208A.jpg" alt="Redmi 8A"></div>
+            <div class="product-image"><img src="./0-Redmi/redmi-8a.jpg" alt="Redmi 8A"></div>
             <div class="product-info">
               <h3>Redmi 8A</h3>
               <div class="spec"><span>📱 الذاكرة</span><strong>32GB</strong></div>
@@ -132,7 +136,7 @@
           </article>
 
           <article class="product-card" data-name="Redmi 14C" data-memory="128GB" data-price="62,000 ريال">
-            <div class="product-image"><img src="./0-Redmi/redmi-14c-35.webp" alt="Redmi 14C"></div>
+            <div class="product-image"><img src="./0-Redmi/redmi-14c.webp" alt="Redmi 14C"></div>
             <div class="product-info">
               <h3>Redmi 14C</h3>
               <div class="spec"><span>📱 الذاكرة</span><strong>128GB</strong></div>
@@ -160,15 +164,16 @@
         <div>
           <h3>روابط سريعة</h3>
           <p><a href="7-index.html">الرئيسية</a></p>
-          <p><a href="-4galaxy.html">Samsung</a></p>
-          <p><a href="0-Redmi.html">Redmi</a></p>
-          <p><a href="2-iphone.html">iPhone</a></p>
+          <p><a href="7-index.html#filter=Samsung">Samsung</a></p>
+          <p><a href="7-index.html#filter=Redmi">Redmi</a></p>
+          <p><a href="7-index.html#filter=iPhone">iPhone</a></p>
         </div>
         <div>
           <h3>تواصل معنا</h3>
           <p>📍 إب - السبل - جوار أكس بو شارقة</p>
           <p>📞 771628115</p>
-          <p>💬 <a href="https://api.whatsapp.com/send?phone=967771628115" target="_blank" rel="noopener noreferrer">واتساب</a></p>
+          <p>💬 <a href="https://api.whatsapp.com/send?phone=967771628115" target="_blank"
+              rel="noopener noreferrer">واتساب</a></p>
         </div>
       </div>
       <div class="footer-bottom">© 2026 بن طشان للهواتف الأمريكية. جميع الحقوق محفوظة.</div>
@@ -222,5 +227,5 @@
 
   <script src="./osama.js"></script>
 </body>
-</html>
 
+</html>
