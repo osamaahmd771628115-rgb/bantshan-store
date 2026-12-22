@@ -612,5 +612,56 @@ button, input, textarea { font: inherit; }
 }
 img {
   object-fit: contain !important;
-  background-color: #ffffff;
+  background-color: #ffffff !important;
+}
+
+@media (max-width: 768px) {
+  .product-grid {
+    display: grid !important;
+    grid-template-columns: repeat(2, 1fr) !important;
+    gap: 10px !important;
+  }
+
+  .product-card {
+    border-radius: 12px !important;
+    overflow: hidden;
+  }
+
+  .product-image {
+    height: 145px !important;
+    padding: 8px !important;
+    background-color: #ffffff !important;
+  }
+
+  .product-image img {
+    width: 100% !important;
+    height: 100% !important;
+  }
+
+  .product-info {
+    padding: 10px !important;
+  }
+
+  .product-info h3 {
+    font-size: 13px !important;
+    line-height: 1.35 !important;
+    min-height: 36px;
+    margin-bottom: 6px !important;
+  }
+
+  .product-info .spec {
+    font-size: 11px !important;
+    margin-bottom: 4px !important;
+  }
+
+  .product-qty {
+    margin: 6px 0 !important;
+    transform: scale(0.9);
+  }
+
+  .product-info .button {
+    padding: 7px 6px !important;
+    font-size: 12px !important;
+    width: 100% !important;
+  }
 }
