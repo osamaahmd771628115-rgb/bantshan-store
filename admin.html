@@ -293,6 +293,28 @@
             </div>
 
             <div class="card">
+                <h2>🎁 عروض الباقات والهدايا الخاصة</h2>
+                <input type="text" id="offer-title" placeholder="عنوان العرض">
+                <textarea id="offer-details" placeholder="تفاصيل الباقة أو الهدية" rows="3"
+                    style="width:100%;padding:11px;margin:6px 0;border-radius:8px;border:1px solid #334155;background:#0f172a;color:#fff;box-sizing:border-box;"></textarea>
+                <input type="number" id="offer-price" min="0" placeholder="سعر العرض (اتركه فارغاً إذا كان السعر عند الطلب)">
+                <button class="btn-green" onclick="addSpecialOffer()" id="add-special-offer-btn">إضافة العرض</button>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>عنوان العرض</th>
+                                <th>التفاصيل</th>
+                                <th>السعر</th>
+                                <th>إجراءات</th>
+                            </tr>
+                        </thead>
+                        <tbody id="special-offers-list"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="card">
                 <h2>💰 تسجيل عملية بيع (يخصم من الكمية ويحسب الربح تلقائياً)</h2>
                 <select id="sale-phone-select"></select>
                 <input type="number" id="sale-qty" value="1" min="1" placeholder="الكمية المباعة">
@@ -415,6 +437,7 @@
             });
 
             await loadAccessories();
+            await loadSpecialOffers();
 
             const resSales = await fetch(`${SUPABASE_URL}/rest/v1/sales?select=*`, { headers: HEADERS });
             const sales = await resSales.json() || [];
@@ -464,6 +487,59 @@
             }).join('');
         }
 
+        async function loadSpecialOffers() {
+            const list = document.getElementById('special-offers-list');
+            const res = await fetch(`${SUPABASE_URL}/rest/v1/special_offers?select=*&order=id.desc`, { headers: HEADERS });
+            if (!res.ok) {
+                list.innerHTML = '<tr><td colspan="4">تعذر تحميل العروض. تأكد من إنشاء جدول special_offers في Supabase.</td></tr>';
+                return;
+            }
+            const offers = await res.json();
+            if (!Array.isArray(offers) || offers.length === 0) {
+                list.innerHTML = '<tr><td colspan="4">لا توجد عروض مضافة حالياً.</td></tr>';
+                return;
+            }
+            list.innerHTML = offers.map(offer => `<tr>
+                <td>${escapeTableValue(offer.title)}</td>
+                <td>${escapeTableValue(offer.details)}</td>
+                <td>${Number(offer.price || 0) > 0 ? `${Number(offer.price).toLocaleString('ar-YE')} ريال` : 'عند الطلب'}</td>
+                <td><button class="btn-red btn-sm" onclick="deleteSpecialOffer(${Number(offer.id)})">حذف</button></td>
+            </tr>`).join('');
+        }
+
+        async function addSpecialOffer() {
+            const title = document.getElementById('offer-title').value.trim();
+            const details = document.getElementById('offer-details').value.trim();
+            const priceValue = document.getElementById('offer-price').value;
+            const price = priceValue ? Number(priceValue) : 0;
+            if (!title || !details) return alert('يرجى إدخال عنوان العرض وتفاصيله!');
+            if (!Number.isFinite(price) || price < 0) return alert('يرجى إدخال سعر صحيح غير سالب!');
+
+            const btn = document.getElementById('add-special-offer-btn');
+            btn.disabled = true;
+            const res = await fetch(`${SUPABASE_URL}/rest/v1/special_offers`, {
+                method: 'POST',
+                headers: HEADERS,
+                body: JSON.stringify({ title, details, price })
+            });
+            btn.disabled = false;
+            if (!res.ok) return alert('تعذر إضافة العرض. تأكد من وجود جدول special_offers وحقوله title وdetails وprice في Supabase.');
+            document.getElementById('offer-title').value = '';
+            document.getElementById('offer-details').value = '';
+            document.getElementById('offer-price').value = '';
+            await loadSpecialOffers();
+        }
+
+        async function deleteSpecialOffer(id) {
+            if (!confirm('هل تريد حذف هذا العرض؟')) return;
+            const res = await fetch(`${SUPABASE_URL}/rest/v1/special_offers?id=eq.${id}`, {
+                method: 'DELETE',
+                headers: HEADERS
+            });
+            if (!res.ok) return alert('تعذر حذف العرض. يرجى المحاولة مرة أخرى.');
+            await loadSpecialOffers();
+        }
+
         async function addAccessory() {
             const btn = document.getElementById('add-accessory-btn');
             const name = document.getElementById('a-name').value.trim();
@@ -475,6 +551,7 @@
             const discount_enabled = document.getElementById('a-discount').value === 'true';
             const file = document.getElementById('a-image').files[0];
             if (!name || !sell_price || !file) return alert('يرجى إدخال اسم الإكسسوار، السعر، واختيار صورة!');
+            if (discount_enabled && original_price <= sell_price) return alert('السعر قبل الخصم يجب أن يكون أكبر من سعر البيع عند تفعيل الخصم!');
 
             btn.disabled = true;
             btn.innerText = 'جاري النشر...';
@@ -504,10 +581,25 @@
         }
 
         async function toggleDiscount(id, enabled, table) {
-            await fetch(`${SUPABASE_URL}/rest/v1/${table}?id=eq.${id}`, {
+            const activating = enabled === 'true';
+            const cachedProduct = (table === 'accessories' ? accessoriesCache : phonesCache)
+                .find(product => Number(product.id) === Number(id));
+            const update = { discount_enabled: activating };
+            if (activating) {
+                const entered = prompt('أدخل السعر قبل الخصم:', String(Number(cachedProduct?.original_price || 0) || ''));
+                if (entered === null) return;
+                const originalPrice = Number(entered);
+                const salePrice = Number(cachedProduct?.sell_price || 0);
+                if (!Number.isFinite(originalPrice) || originalPrice <= salePrice) {
+                    return alert('السعر قبل الخصم يجب أن يكون رقماً أكبر من سعر البيع!');
+                }
+                update.original_price = originalPrice;
+            }
+            const res = await fetch(`${SUPABASE_URL}/rest/v1/${table}?id=eq.${id}`, {
                 method: 'PATCH', headers: HEADERS,
-                body: JSON.stringify({ discount_enabled: enabled === 'true' })
+                body: JSON.stringify(update)
             });
+            if (!res.ok) return alert('تعذر تحديث حالة الخصم. يرجى المحاولة مرة أخرى.');
             table === 'accessories' ? loadAccessories() : loadDashboard();
         }
 

@@ -171,12 +171,16 @@ function setupDynamicProductFilters() {
     bar.appendChild(button);
   };
   addButton('الكل', 'all', 'active');
-  addButton('🔥 العروض', 'offers', 'offers');
+  const offersLink = document.createElement('a');
+  offersLink.className = 'filter-button offers';
+  offersLink.href = 'offers.html';
+  offersLink.textContent = '🔥 العروض';
+  bar.appendChild(offersLink);
   [...brands].filter(brand => brand && brand !== 'أخرى').sort((a, b) => a.localeCompare(b, 'ar')).forEach(brand => {
     addButton(brand, brand);
   });
 
-  bar.querySelectorAll('.filter-button').forEach(button => {
+  bar.querySelectorAll('button.filter-button').forEach(button => {
     button.addEventListener('click', () => {
       activeProductFilter = button.dataset.filter;
       bar.querySelectorAll('.filter-button').forEach(item => item.classList.remove('active'));
@@ -391,6 +395,12 @@ function applyDiscountToCard(card, product) {
 
 function setupAccessoryNavigation() {
   document.querySelectorAll('.nav-links').forEach(nav => {
+    if (!nav.querySelector('a[href="offers.html"]')) {
+      const offersLink = document.createElement('a');
+      offersLink.href = 'offers.html';
+      offersLink.textContent = 'العروض';
+      nav.appendChild(offersLink);
+    }
     if (!nav.querySelector('a[href="accessories.html"]')) {
       const link = document.createElement('a');
       link.href = 'accessories.html';
@@ -515,6 +525,83 @@ async function loadAccessoriesPage() {
   } catch (error) {
     if (empty) empty.style.display = 'flex';
     console.error(error);
+  }
+}
+
+async function loadOffersPage() {
+  const specialGrid = document.querySelector('#special-offers-grid');
+  const discountGrid = document.querySelector('#discounts-grid');
+  if (!specialGrid || !discountGrid) return;
+
+  const headers = { apikey: TSN_SUPABASE_KEY, Authorization: `Bearer ${TSN_SUPABASE_KEY}` };
+  const loadSection = async (grid, url, renderItems, emptyMessage) => {
+    try {
+      const response = await fetch(url, { headers });
+      if (!response.ok) throw new Error(`تعذر تحميل العروض (${response.status})`);
+      const items = await response.json();
+      if (!Array.isArray(items) || items.length === 0) {
+        grid.innerHTML = `<p class="offers-message">${emptyMessage}</p>`;
+        return [];
+      }
+      grid.innerHTML = '';
+      items.forEach(item => renderItems(grid, item));
+      return items;
+    } catch (error) {
+      console.error(error);
+      grid.innerHTML = '<p class="offers-message">تعذر تحميل هذا القسم حالياً. يرجى المحاولة لاحقاً.</p>';
+      return [];
+    }
+  };
+
+  await loadSection(
+    specialGrid,
+    `${TSN_SUPABASE_URL}/rest/v1/special_offers?select=*&order=id.desc`,
+    (grid, offer) => {
+      const title = escapeHtml(String(offer.title || 'عرض خاص'));
+      const details = escapeHtml(String(offer.details || ''));
+      const price = Number(offer.price || 0);
+      const priceText = price > 0 ? `${price.toLocaleString('ar-YE')} ريال` : 'السعر عند الطلب';
+      const message = encodeURIComponent(`أرغب بحجز العرض: ${offer.title || 'عرض خاص'}${price > 0 ? ` - السعر: ${priceText}` : ''}`);
+      const card = document.createElement('article');
+      card.className = 'special-offer-card';
+      card.innerHTML = `<h3>${title}</h3><p>${details}</p><strong class="special-offer-price">${priceText}</strong><a class="button whatsapp" href="https://wa.me/967771628115?text=${message}" target="_blank" rel="noopener noreferrer">احجز العرض عبر واتساب</a>`;
+      grid.appendChild(card);
+    },
+    'لا توجد عروض باقات أو هدايا خاصة حالياً.'
+  );
+
+  const phoneUrl = `${TSN_SUPABASE_URL}/rest/v1/phones?discount_enabled=eq.true&select=*&order=id.desc`;
+  const accessoryUrl = `${TSN_SUPABASE_URL}/rest/v1/accessories?discount_enabled=eq.true&select=*&order=id.desc`;
+  const fetchDiscounts = async (url, label) => {
+    try {
+      const response = await fetch(url, { headers });
+      if (!response.ok) throw new Error(`تعذر تحميل خصومات ${label} (${response.status})`);
+      const products = await response.json();
+      if (!Array.isArray(products)) throw new Error(`استجابة خصومات ${label} غير صالحة`);
+      return { products, error: null };
+    } catch (error) {
+      console.error(error);
+      return { products: [], error };
+    }
+  };
+  const [phoneResult, accessoryResult] = await Promise.all([
+    fetchDiscounts(phoneUrl, 'الهواتف'),
+    fetchDiscounts(accessoryUrl, 'الإكسسوارات')
+  ]);
+  discountGrid.innerHTML = '';
+  phoneResult.products.forEach(product => discountGrid.appendChild(createStoreCard(product)));
+  accessoryResult.products.forEach(product => discountGrid.appendChild(createStoreCard(product, true)));
+
+  if (phoneResult.products.length === 0 && accessoryResult.products.length === 0) {
+    const message = phoneResult.error || accessoryResult.error
+      ? 'تعذر تحميل التخفيضات حالياً. يرجى المحاولة لاحقاً.'
+      : 'لا توجد تخفيضات حالياً.';
+    discountGrid.innerHTML = `<p class="offers-message">${message}</p>`;
+  } else if (phoneResult.error || accessoryResult.error) {
+    const warning = document.createElement('p');
+    warning.className = 'offers-message';
+    warning.textContent = 'تعذر تحميل بعض التخفيضات؛ المعروض هنا هو المنتجات المتاحة حالياً.';
+    discountGrid.prepend(warning);
   }
 }
 
@@ -785,5 +872,6 @@ loadDiscountDeals();
 setupDynamicProductFilters();
 loadAccessoriesPage().finally(() => setupDynamicProductFilters());
 loadCloudPhones().finally(() => setupDynamicProductFilters());
+loadOffersPage();
 window.addEventListener('hashchange', activateBrandFilterFromHash);
 updateCartUI();
