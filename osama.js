@@ -395,18 +395,31 @@ function applyDiscountToCard(card, product) {
 
 function setupAccessoryNavigation() {
   document.querySelectorAll('.nav-links').forEach(nav => {
-    if (!nav.querySelector('a[href="offers.html"]')) {
-      const offersLink = document.createElement('a');
-      offersLink.href = 'offers.html';
-      offersLink.textContent = 'العروض';
-      nav.appendChild(offersLink);
-    }
-    if (!nav.querySelector('a[href="accessories.html"]')) {
-      const link = document.createElement('a');
-      link.href = 'accessories.html';
-      link.textContent = 'الإكسسوارات';
-      nav.appendChild(link);
-    }
+    const ensureNavigationLink = (text, href) => {
+      const links = [...nav.querySelectorAll('a')].filter(anchor => {
+        const target = (anchor.getAttribute('href') || '')
+          .split(/[?#]/, 1)[0]
+          .replace(/^\.?\//, '');
+        return target === href || anchor.textContent.trim().includes(text);
+      });
+      const link = links.find(anchor => {
+        const target = (anchor.getAttribute('href') || '')
+          .split(/[?#]/, 1)[0]
+          .replace(/^\.?\//, '');
+        return target === href;
+      }) || links[0] || document.createElement('a');
+      const isActive = links.some(anchor => anchor.classList.contains('active'));
+      links.forEach(anchor => {
+        if (anchor !== link) anchor.remove();
+      });
+      link.href = href;
+      link.textContent = text;
+      if (isActive) link.classList.add('active');
+      if (!link.parentElement) nav.appendChild(link);
+    };
+
+    ensureNavigationLink('العروض', 'offers.html');
+    ensureNavigationLink('الإكسسوارات', 'accessories.html');
   });
 
   const companyGrid = document.querySelector('.company-grid');
