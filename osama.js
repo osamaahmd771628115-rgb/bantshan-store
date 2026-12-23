@@ -303,6 +303,10 @@ if (bookingForm) {
 const TSN_SUPABASE_URL = 'https://' + 'xoxazpavyzylmqxliuja' + '.supabase.co';
 const TSN_SUPABASE_KEY = 'sb_publishable_bp1SjsOSovXcbT8EQQrEBA_W4BUPrzB';
 
+function isAccessoriesPage() {
+  return document.body?.dataset.page === 'accessories';
+}
+
 function escapeHtml(value) {
   return String(value)
     .replace(/&/g, '&amp;')
@@ -433,6 +437,8 @@ function setupAccessoryNavigation() {
 }
 
 async function applyPromotionsToCurrentPage() {
+  if (isAccessoriesPage()) return;
+
   try {
     const res = await fetch(`${TSN_SUPABASE_URL}/rest/v1/phones?discount_enabled=eq.true&select=*&order=id.desc`, {
       headers: { apikey: TSN_SUPABASE_KEY, Authorization: `Bearer ${TSN_SUPABASE_KEY}` }
@@ -480,6 +486,7 @@ function createStoreCard(product, isAccessory = false) {
 }
 
 async function loadDiscountDeals() {
+  if (isAccessoriesPage()) return;
   if (!document.querySelector('#deals-section') && !location.pathname.toLowerCase().includes('7-index.html')) return;
 
   try {
@@ -513,10 +520,11 @@ async function loadDiscountDeals() {
 }
 
 async function loadAccessoriesPage() {
-  if (location.pathname.toLowerCase().includes('7-index.html')) return;
+  if (!isAccessoriesPage()) return;
   const grid = document.querySelector('#accessories-grid');
   if (!grid) return;
   const empty = document.querySelector('#accessories-empty');
+  grid.innerHTML = '';
 
   try {
     const res = await fetch(`${TSN_SUPABASE_URL}/rest/v1/accessories?select=*&order=id.desc`, {
@@ -542,6 +550,7 @@ async function loadAccessoriesPage() {
 }
 
 async function loadOffersPage() {
+  if (isAccessoriesPage()) return;
   const specialGrid = document.querySelector('#special-offers-grid');
   const discountGrid = document.querySelector('#discounts-grid');
   if (!specialGrid || !discountGrid) return;
@@ -619,6 +628,7 @@ async function loadOffersPage() {
 }
 
 async function loadCloudPhones() {
+  if (isAccessoriesPage()) return;
   const productGrid = document.querySelector('.product-grid');
   if (!productGrid) return;
 
