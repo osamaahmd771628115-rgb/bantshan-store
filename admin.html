@@ -243,7 +243,7 @@
                     <option value="الإكسسوارات">
                 </datalist>
                 <input type="text" id="p-name" placeholder="اسم الهاتف (مثال: iPhone 15 Pro Max)">
-                <input type="text" id="p-memory" placeholder="الذاكرة / المواصفات (مثال: 256GB)">
+                <input type="text" id="p-memory" placeholder="الذاكرة | الرام | الشاشة | المعالج | الكاميرا | البطارية">
                 <input type="number" id="p-buy" placeholder="سعر الشراء / التكلفة (سري لحساب الأرباح)">
                 <input type="number" id="p-sell" placeholder="سعر البيع للزبائن">
                 <input type="number" id="p-stock" value="5" min="0" placeholder="الكمية المتوفرة في المحل (مثال: 5)">
@@ -297,7 +297,8 @@
                 <input type="text" id="offer-title" placeholder="عنوان العرض">
                 <textarea id="offer-details" placeholder="تفاصيل الباقة أو الهدية" rows="3"
                     style="width:100%;padding:11px;margin:6px 0;border-radius:8px;border:1px solid #334155;background:#0f172a;color:#fff;box-sizing:border-box;"></textarea>
-                <input type="number" id="offer-price" min="0" placeholder="سعر العرض (اتركه فارغاً إذا كان السعر عند الطلب)">
+                <input type="number" id="offer-price" min="0"
+                    placeholder="سعر العرض (اتركه فارغاً إذا كان السعر عند الطلب)">
                 <button class="btn-green" onclick="addSpecialOffer()" id="add-special-offer-btn">إضافة العرض</button>
                 <div class="table-wrap">
                     <table>
@@ -315,10 +316,27 @@
             </div>
 
             <div class="card">
-                <h2>💰 تسجيل عملية بيع (يخصم من الكمية ويحسب الربح تلقائياً)</h2>
+                <h2>إدارة المبيعات والحجوزات</h2>
+                <h3>حجوزات الموقع الواردة</h3>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>الزبون</th>
+                                <th>رقم الجوال</th>
+                                <th>الجوال المطلوب</th>
+                                <th>الكمية</th>
+                                <th>السعر</th>
+                                <th>الإجراءات</th>
+                            </tr>
+                        </thead>
+                        <tbody id="orders-list"></tbody>
+                    </table>
+                </div>
+                <h3>تسجيل بيع يدوي</h3>
                 <select id="sale-phone-select"></select>
                 <input type="number" id="sale-qty" value="1" min="1" placeholder="الكمية المباعة">
-                <button class="btn-green" onclick="recordSale()">تأكيد البيع وخصم الكمية</button>
+                <button class="btn-green" onclick="recordSale()">تأكيد البيع</button>
             </div>
 
             <div class="card">
@@ -381,6 +399,20 @@
 
         let phonesCache = [];
         let accessoriesCache = [];
+        let ordersCache = [];
+        const phoneNameInput = document.getElementById('p-name');
+        const phoneMemoryInput = document.getElementById('p-memory');
+
+        if (phoneNameInput && phoneMemoryInput) {
+            phoneNameInput.addEventListener('input', () => {
+                const suggestion = typeof getPhoneSpecs === 'function' ? getPhoneSpecs(phoneNameInput.value) : '';
+                const previousSuggestion = phoneMemoryInput.dataset.autoSuggested || '';
+                if (!phoneMemoryInput.value.trim() || phoneMemoryInput.value === previousSuggestion) {
+                    phoneMemoryInput.value = suggestion;
+                }
+                phoneMemoryInput.dataset.autoSuggested = suggestion;
+            });
+        }
 
         function togglePhoneOriginalPrice(enabled) {
             document.getElementById('p-original-price-wrap').style.display = enabled ? 'grid' : 'none';
@@ -429,6 +461,7 @@
                   <td>${statusBadge}</td>
                   <td>
                     <button class="btn-sm" onclick="editPhonePrice(${p.id}, ${Number(p.sell_price || 0)})">تعديل السعر</button>
+                    <button class="btn-sm" onclick="editPhoneDescription(${Number(p.id)})">تعديل الوصف</button>
                     <button class="btn-sm ${discountEnabled ? 'btn-red' : 'btn-green'}" onclick="toggleDiscount(${p.id}, ${discountEnabled ? 'false' : 'true'}, 'phones')">${discountEnabled ? 'إيقاف الخصم' : 'تفعيل الخصم'}</button>
                     <button class="btn-red btn-sm" onclick="deletePhone(${p.id}, '${escapeTableValue(p.image_url)}')">حذف المنتج</button>
                   </td>
@@ -436,6 +469,7 @@
                 select.innerHTML += `<option value="${p.id}">${p.name} - المتبقي: ${qty}</option>`;
             });
 
+            await loadOrders();
             await loadAccessories();
             await loadSpecialOffers();
 
@@ -448,6 +482,137 @@
             });
             document.getElementById('total-sales').innerText = totalSales.toLocaleString() + ' ريال';
             document.getElementById('total-profit').innerText = totalProfit.toLocaleString() + ' ريال';
+        }
+
+        function parseOrderItems(items) {
+            if (Array.isArray(items)) return items;
+            if (typeof items === 'string') {
+                const parsed = JSON.parse(items);
+                return Array.isArray(parsed) ? parsed : [];
+            }
+            return [];
+        }
+
+        async function loadOrders() {
+            const list = document.getElementById('orders-list');
+            const response = await fetch(`${SUPABASE_URL}/rest/v1/orders?status=eq.pending&select=*&order=created_at.desc`, {
+                headers: HEADERS
+            });
+            if (!response.ok) {
+                list.innerHTML = '<tr><td colspan="6">تعذر تحميل حجوزات الموقع. تحقق من جدول orders وصلاحيات Supabase.</td></tr>';
+                return;
+            }
+            ordersCache = await response.json();
+            if (!Array.isArray(ordersCache)) throw new Error('استجابة حجوزات الموقع غير صالحة');
+            const rows = [];
+            ordersCache.forEach(order => {
+                parseOrderItems(order.items).forEach((item, index) => {
+                    if (item.status && item.status !== 'pending') return;
+                    const quantity = Math.max(1, Number(item.quantity || item.qty || 1));
+                    const itemName = String(item.name || item.product || 'جوال');
+                    rows.push(`<tr>
+                        <td>${escapeTableValue(order.customer_name)}</td>
+                        <td>${escapeTableValue(order.customer_phone)}</td>
+                        <td>${escapeTableValue(itemName)}${item.memory ? `<br><small>${escapeTableValue(item.memory)}</small>` : ''}</td>
+                        <td>${quantity}</td>
+                        <td>${Number(item.price || 0).toLocaleString('ar-YE')} ريال</td>
+                        <td>
+                            <button class="btn-sm btn-green" data-order-action="approve" data-order-id="${escapeTableValue(order.id)}" data-item-index="${index}">موافقة</button>
+                            <button class="btn-sm btn-red" data-order-action="cancel" data-order-id="${escapeTableValue(order.id)}" data-item-index="${index}">إلغاء</button>
+                        </td>
+                    </tr>`);
+                });
+            });
+            list.innerHTML = rows.length ? rows.join('') : '<tr><td colspan="6">لا توجد حجوزات معلقة حالياً.</td></tr>';
+        }
+
+        document.getElementById('orders-list').addEventListener('click', event => {
+            const button = event.target.closest('button[data-order-action]');
+            if (!button) return;
+            const orderId = button.dataset.orderId;
+            const itemIndex = Number(button.dataset.itemIndex);
+            if (button.dataset.orderAction === 'approve') approveOrderItem(orderId, itemIndex);
+            else cancelOrderItem(orderId, itemIndex);
+        });
+
+        async function saveOrderItems(order, items) {
+            if (items.length === 0) {
+                const response = await fetch(`${SUPABASE_URL}/rest/v1/orders?id=eq.${encodeURIComponent(order.id)}`, {
+                    method: 'DELETE', headers: HEADERS
+                });
+                if (!response.ok) throw new Error('تعذر حذف الحجز');
+                return;
+            }
+            const hasPendingItems = items.some(item => !item.status || item.status === 'pending');
+            const response = await fetch(`${SUPABASE_URL}/rest/v1/orders?id=eq.${encodeURIComponent(order.id)}`, {
+                method: 'PATCH',
+                headers: HEADERS,
+                body: JSON.stringify({ items, status: hasPendingItems ? 'pending' : 'approved' })
+            });
+            if (!response.ok) throw new Error('تعذر تحديث حالة الحجز');
+        }
+
+        async function approveOrderItem(orderId, itemIndex) {
+            const order = ordersCache.find(item => String(item.id) === String(orderId));
+            if (!order) return alert('لم يعد هذا الحجز متاحاً. حدّث القائمة وحاول مجدداً.');
+            const items = parseOrderItems(order.items);
+            const orderItem = items[itemIndex];
+            if (!orderItem || (orderItem.status && orderItem.status !== 'pending')) return;
+            const phone = phonesCache.find(item =>
+                String(item.name || '').trim().toLowerCase() === String(orderItem.name || orderItem.product || '').trim().toLowerCase()
+            );
+            if (!phone) return alert(`تعذر العثور على "${orderItem.name || orderItem.product || 'الجوال'}" في المخزون.`);
+            const quantity = Math.max(1, Number(orderItem.quantity || orderItem.qty || 1));
+            const currentStock = Number(phone.stock ?? 5);
+            if (currentStock < quantity) return alert(`الكمية المتوفرة في المخزون (${currentStock}) أقل من الكمية المحجوزة!`);
+            const sellPrice = Number(orderItem.price) > 0 ? Number(orderItem.price) : Number(phone.sell_price || 0);
+            const buyPrice = Number(phone.buy_price || 0);
+            const profit = (sellPrice - buyPrice) * quantity;
+
+            const saleResponse = await fetch(`${SUPABASE_URL}/rest/v1/sales`, {
+                method: 'POST',
+                headers: HEADERS,
+                body: JSON.stringify({
+                    phone_name: phone.name,
+                    quantity,
+                    buy_price: buyPrice,
+                    sell_price: sellPrice,
+                    profit
+                })
+            });
+            if (!saleResponse.ok) return alert('تعذر تسجيل البيع للحجز؛ لم يتم خصم الكمية.');
+
+            const newStock = currentStock - quantity;
+            const stockResponse = await fetch(`${SUPABASE_URL}/rest/v1/phones?id=eq.${encodeURIComponent(phone.id)}`, {
+                method: 'PATCH',
+                headers: HEADERS,
+                body: JSON.stringify({ stock: newStock, status: newStock > 0 ? 'متوفر' : 'غير متوفر' })
+            });
+            if (!stockResponse.ok) return alert('تم تسجيل البيع لكن تعذر تحديث المخزون. راجع المخزون قبل إعادة المحاولة.');
+
+            items[itemIndex] = { ...orderItem, status: 'approved' };
+            try {
+                await saveOrderItems(order, items);
+            } catch (error) {
+                console.error(error);
+                return alert('تم تسجيل البيع، لكن تعذر إغلاق الحجز. حدّث البيانات قبل اتخاذ إجراء آخر.');
+            }
+            await loadDashboard();
+        }
+
+        async function cancelOrderItem(orderId, itemIndex) {
+            const order = ordersCache.find(item => String(item.id) === String(orderId));
+            if (!order) return alert('لم يعد هذا الحجز متاحاً. حدّث القائمة وحاول مجدداً.');
+            const items = parseOrderItems(order.items);
+            if (!items[itemIndex]) return;
+            items.splice(itemIndex, 1);
+            try {
+                await saveOrderItems(order, items);
+                await loadOrders();
+            } catch (error) {
+                console.error(error);
+                alert('تعذر إلغاء عنصر الحجز. يرجى المحاولة مرة أخرى.');
+            }
         }
 
         async function uploadImageFile(file) {
@@ -582,33 +747,31 @@
 
         async function toggleDiscount(id, enabled, table) {
             const activating = enabled === 'true';
-            const cachedProduct = (table === 'accessories' ? accessoriesCache : phonesCache)
-                .find(product => Number(product.id) === Number(id));
-            const update = { discount_enabled: activating };
-            if (activating) {
-                const entered = prompt('أدخل السعر قبل الخصم:', String(Number(cachedProduct?.original_price || 0) || ''));
-                if (entered === null) return;
-                const originalPrice = Number(entered);
-                const salePrice = Number(cachedProduct?.sell_price || 0);
-                if (!Number.isFinite(originalPrice) || originalPrice <= salePrice) {
-                    return alert('السعر قبل الخصم يجب أن يكون رقماً أكبر من سعر البيع!');
-                }
-                update.original_price = originalPrice;
-            }
             const res = await fetch(`${SUPABASE_URL}/rest/v1/${table}?id=eq.${id}`, {
                 method: 'PATCH', headers: HEADERS,
-                body: JSON.stringify(update)
+                body: JSON.stringify({ discount_enabled: activating })
             });
             if (!res.ok) return alert('تعذر تحديث حالة الخصم. يرجى المحاولة مرة أخرى.');
             table === 'accessories' ? loadAccessories() : loadDashboard();
         }
 
         async function editPhonePrice(id, currentPrice) {
-            const entered = prompt('أدخل سعر البيع الجديد:', String(currentPrice));
-            if (entered === null) return;
-            const newPrice = Number(entered);
+            const phone = phonesCache.find(item => Number(item.id) === Number(id));
+            const currentOldPrice = Number(phone?.original_price || currentPrice || 0);
+            const enteredOldPrice = prompt('أدخل السعر قبل الخصم:', String(currentOldPrice));
+            if (enteredOldPrice === null) return;
+            const oldPrice = Number(enteredOldPrice);
+            if (!Number.isFinite(oldPrice) || oldPrice <= 0) return alert('يرجى إدخال سعر قديم صحيح أكبر من صفر!');
+            const enteredPrice = prompt('أدخل سعر البيع الجديد:', String(currentPrice));
+            if (enteredPrice === null) return;
+            const newPrice = Number(enteredPrice);
             if (!Number.isFinite(newPrice) || newPrice <= 0) return alert('يرجى إدخال سعر صحيح أكبر من صفر!');
-            await updateField(id, 'sell_price', newPrice);
+            const response = await fetch(`${SUPABASE_URL}/rest/v1/phones?id=eq.${id}`, {
+                method: 'PATCH',
+                headers: HEADERS,
+                body: JSON.stringify({ original_price: oldPrice, sell_price: newPrice })
+            });
+            if (!response.ok) return alert('تعذر حفظ السعرين في Supabase. يرجى المحاولة مرة أخرى.');
             await loadDashboard();
         }
 
@@ -664,6 +827,8 @@
 
             alert('تم نشر الهاتف وتحديث الموقع بنجاح!');
             document.getElementById('p-name').value = '';
+            document.getElementById('p-memory').value = '';
+            delete document.getElementById('p-memory').dataset.autoSuggested;
             document.getElementById('p-sell').value = '';
             document.getElementById('p-buy').value = '';
             document.getElementById('p-original-price').value = '';
@@ -680,6 +845,32 @@
                 body: JSON.stringify({ [field]: value })
             });
             alert('تم الحفظ وتحديث الموقع تلقائياً!');
+        }
+
+        async function editPhoneDescription(id) {
+            const phone = phonesCache.find(item => Number(item.id) === Number(id));
+            if (!phone) return alert('تعذر العثور على الهاتف. حدّث القائمة وحاول مجدداً.');
+            const currentDescription = String(phone.memory || '').trim();
+            const isMemoryOnly = /^\d+\s?GB$/i.test(currentDescription);
+            const suggestion = typeof getPhoneSpecs === 'function' ? getPhoneSpecs(phone.name) : '';
+            const initialValue = (!currentDescription || isMemoryOnly) && suggestion
+                ? suggestion
+                : currentDescription;
+            const description = prompt(`تعديل وصف ومواصفات ${phone.name}:`, initialValue);
+            if (description === null) return;
+
+            const response = await fetch(`${SUPABASE_URL}/rest/v1/phones?id=eq.${Number(id)}`, {
+                method: 'PATCH',
+                headers: HEADERS,
+                body: JSON.stringify({ memory: description.trim() })
+            });
+            if (!response.ok) {
+                alert('تعذر حفظ الوصف في Supabase. يرجى المحاولة مرة أخرى.');
+                return;
+            }
+            phone.memory = description.trim();
+            alert('تم حفظ الوصف وتحديث الموقع تلقائياً!');
+            await loadDashboard();
         }
 
         async function updateStock(id, newStock) {
@@ -755,7 +946,7 @@
                 for (const [file, name] of items) {
                     if (!existingNames.has(name.trim().toLowerCase())) {
                         rows.push({
-                            brand, name, memory: '128GB', buy_price: 0, sell_price: 0, stock: 5, status: 'متوفر',
+                            brand, name, memory: getPhoneSpecs(name) || '128GB', buy_price: 0, sell_price: 0, stock: 5, status: 'متوفر',
                             original_price: 0, discount_enabled: false,
                             image_url: `./${imgDir}/${encodeURI(file)}`
                         });

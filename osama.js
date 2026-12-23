@@ -5,6 +5,97 @@ const productMemory = document.querySelector('#booking-memory');
 const productPrice = document.querySelector('#booking-price');
 const quantityInput = document.querySelector('#booking-quantity');
 
+const PHONE_SPECS_DB = Object.create(null);
+
+function normalizePhoneModel(value) {
+  return String(value || '')
+    .toLowerCase()
+    .replace(/\b(samsung|galaxy|apple|xiaomi|redmi|huawei|vivo|lg|itel|oukitel|ouki\s*tel)\b/g, '')
+    .replace(/[^a-z0-9\u0600-\u06ff]/g, '');
+}
+
+function registerPhoneSpecs(names, specs) {
+  names.forEach(name => { PHONE_SPECS_DB[normalizePhoneModel(name)] = specs; });
+}
+
+registerPhoneSpecs([
+  'Samsung Galaxy A11', 'Samsung A11', 'Samsung Galaxy A12', 'Samsung Galaxy A13',
+  'Samsung Galaxy A14', 'Samsung Galaxy A15', 'Samsung Galaxy A26'
+], '128GB | 4GB RAM | 6.5-inch PLS LCD, 720p | Octa-core | 13MP rear / 8MP front | 5000mAh');
+registerPhoneSpecs(['Samsung Galaxy A23'], '128GB | 4GB RAM | 6.6-inch PLS LCD, 1080p, 90Hz | Snapdragon 680 | 50MP + 5MP + 2MP + 2MP / 8MP | 5000mAh');
+registerPhoneSpecs(['Samsung Galaxy S9', 'Samsung Note 8'], '64GB | 4GB RAM | 5.8-inch Super AMOLED, 1440p | Exynos 9810 / Snapdragon 845 | 12MP rear / 8MP front | 3000mAh');
+registerPhoneSpecs(['Samsung S10+', 'Samsung Galaxy S10+'], '128GB | 8GB RAM | 6.4-inch Dynamic AMOLED, 1440p | Exynos 9820 / Snapdragon 855 | 12MP + 12MP + 16MP / 10MP + 8MP | 4100mAh');
+registerPhoneSpecs(['Samsung Galaxy S21+', 'Samsung Galaxy S21 Ultra'], '256GB | 12GB RAM | 6.8-inch Dynamic AMOLED 2X, 1440p, 120Hz | Exynos 2100 / Snapdragon 888 | 108MP + 10MP + 10MP + 12MP / 40MP | 5000mAh');
+registerPhoneSpecs(['Samsung Galaxy S22 Ultra', 'Samsung S22 A++'], '256GB | 12GB RAM | 6.8-inch Dynamic AMOLED 2X, 1440p, 120Hz | Exynos 2200 / Snapdragon 8 Gen 1 | 108MP + 10MP + 10MP + 12MP / 40MP | 5000mAh');
+registerPhoneSpecs(['Samsung Galaxy S23 Ultra'], '256GB | 12GB RAM | 6.8-inch Dynamic AMOLED 2X, 1440p, 120Hz | Snapdragon 8 Gen 2 | 200MP + 10MP + 10MP + 12MP / 12MP | 5000mAh');
+registerPhoneSpecs(['Samsung S24'], '256GB | 8GB RAM | 6.2-inch Dynamic AMOLED 2X, 1080p, 120Hz | Exynos 2400 / Snapdragon 8 Gen 3 | 50MP + 10MP + 12MP / 12MP | 4000mAh');
+registerPhoneSpecs(['Samsung Note 10+'], '256GB | 12GB RAM | 6.8-inch Dynamic AMOLED, 1440p | Exynos 9825 / Snapdragon 855 | 12MP + 12MP + 16MP + ToF / 10MP | 4300mAh');
+registerPhoneSpecs(['Samsung Galaxy Note 20 Ultra'], '256GB | 12GB RAM | 6.9-inch Dynamic AMOLED 2X, 1440p, 120Hz | Exynos 990 / Snapdragon 865+ | 108MP + 12MP + 12MP / 10MP | 4500mAh');
+registerPhoneSpecs(['itel 100', 'itel A90', 'itel A90 / A100', 'ايتل a90'], '128GB | 4GB RAM | 6.6-inch IPS LCD, HD+ | Octa-core | 13MP rear / 8MP front | 5000mAh');
+registerPhoneSpecs(['Oukitel C61', 'Oukitel C62'], '128GB | 4GB RAM | 6.6-inch IPS LCD, HD+ | Octa-core | 13MP rear / 8MP front | 5150mAh');
+
+registerPhoneSpecs(['Redmi 8A'], '32GB | 2GB RAM | 6.22-inch IPS LCD, HD+ | Snapdragon 439 | 12MP rear / 8MP front | 5000mAh');
+registerPhoneSpecs(['Redmi 10A'], '64GB | 3GB RAM | 6.53-inch IPS LCD, HD+ | MediaTek Helio G25 | 13MP rear / 5MP front | 5000mAh');
+registerPhoneSpecs(['Redmi 9 Pro', 'Redmi Note 9 Pro'], '128GB | 6GB RAM | 6.67-inch IPS LCD, 1080p | Snapdragon 720G | 64MP + 8MP + 5MP + 2MP / 16MP | 5020mAh');
+registerPhoneSpecs(['Redmi T9', 'Redmi 9T'], '128GB | 4GB RAM | 6.53-inch IPS LCD, FHD+ | Snapdragon 662 | 48MP + 8MP + 2MP + 2MP / 8MP | 6000mAh');
+registerPhoneSpecs(['Xiaomi Redmi 7'], '32GB | 3GB RAM | 6.26-inch IPS LCD, HD+ | Snapdragon 632 | 12MP + 2MP / 8MP | 4000mAh');
+registerPhoneSpecs(['Redmi 14C'], '128GB | 4GB RAM | 6.88-inch IPS LCD, 120Hz | MediaTek Helio G81 Ultra | 50MP + auxiliary / 13MP | 5160mAh');
+registerPhoneSpecs(['Redmi Note 13 Pro'], '256GB | 8GB RAM | 6.67-inch AMOLED, 120Hz | Snapdragon 7s Gen 2 | 200MP + 8MP + 2MP / 16MP | 5100mAh');
+registerPhoneSpecs(['Redmi Note 14 Pro Plus'], '256GB | 12GB RAM | 6.67-inch AMOLED, 1.5K, 120Hz | Snapdragon 7s Gen 3 | 200MP + 8MP + 2MP / 20MP | 5110mAh');
+
+registerPhoneSpecs(['iPhone 11'], '64GB | 4GB RAM | 6.1-inch Liquid Retina IPS LCD | Apple A13 Bionic | 12MP + 12MP / 12MP | 3110mAh');
+registerPhoneSpecs(['iPhone 13'], '128GB | 4GB RAM | 6.1-inch Super Retina XDR OLED | Apple A15 Bionic | 12MP + 12MP / 12MP | 3227mAh');
+registerPhoneSpecs(['iPhone 14'], '128GB | 6GB RAM | 6.1-inch Super Retina XDR OLED | Apple A15 Bionic | 12MP + 12MP / 12MP | 3279mAh');
+registerPhoneSpecs(['iPhone 14 Pro', 'iPhone 14 Pro Max'], '256GB | 6GB RAM | 6.7-inch Super Retina XDR OLED, 120Hz | Apple A16 Bionic | 48MP + 12MP + 12MP / 12MP | 4323mAh');
+registerPhoneSpecs(['iPhone 15', 'iPhone 15 Pro'], '256GB | 8GB RAM | 6.1-inch Super Retina XDR OLED | Apple A16 / A17 Pro | 48MP + 12MP / 12MP | 3349mAh');
+registerPhoneSpecs(['iPhone 15 Pro Max'], '256GB | 8GB RAM | 6.7-inch Super Retina XDR OLED, 120Hz | Apple A17 Pro | 48MP + 12MP + 12MP / 12MP | 4441mAh');
+registerPhoneSpecs(['iPhone 16', 'iPhone 16 Pro'], '256GB | 8GB RAM | 6.3-inch Super Retina XDR OLED, 120Hz | Apple A18 / A18 Pro | 48MP + 48MP + 12MP / 12MP | 3582mAh');
+registerPhoneSpecs(['iPhone 16 Pro Max'], '256GB | 8GB RAM | 6.9-inch Super Retina XDR OLED, 120Hz | Apple A18 Pro | 48MP + 48MP + 12MP / 12MP | 4685mAh');
+registerPhoneSpecs(['iPhone 17', 'iPhone 17 Air', 'iPhone 17 Pro Max', 'iPhone 17 Pro Max Orange'], '256GB | 8GB RAM | 6.3-inch OLED, 120Hz | Apple A19 | 48MP main / 18MP front | 3692mAh');
+
+registerPhoneSpecs(['Huawei P8 Lite'], '16GB | 2GB RAM | 5-inch IPS LCD, 720p | Kirin 620 | 13MP rear / 5MP front | 2200mAh');
+registerPhoneSpecs(['Huawei P10 Plus'], '64GB | 4GB RAM | 5.5-inch IPS-NEO LCD, 1440p | Kirin 960 | 20MP + 12MP / 8MP | 3750mAh');
+registerPhoneSpecs(['Huawei P30', 'Huawei P30 Pro'], '128GB | 8GB RAM | 6.47-inch OLED, FHD+ | Kirin 980 | 40MP + 20MP + 8MP + ToF / 32MP | 4200mAh');
+registerPhoneSpecs(['Huawei Mate 20 Pro'], '128GB | 6GB RAM | 6.39-inch AMOLED, 1440p | Kirin 980 | 40MP + 20MP + 8MP / 24MP | 4200mAh');
+registerPhoneSpecs(['Huawei Mate 50 Pro'], '256GB | 8GB RAM | 6.74-inch OLED, 120Hz | Snapdragon 8+ Gen 1 4G | 50MP + 64MP + 13MP / 13MP | 4700mAh');
+registerPhoneSpecs(['Huawei Mate X6'], '512GB | 12GB RAM | 7.93-inch foldable LTPO OLED | Kirin 9020 | 50MP + 48MP + 40MP / 8MP | 5110mAh');
+registerPhoneSpecs(['Huawei Nova 8'], '128GB | 8GB RAM | 6.57-inch OLED, 90Hz | Kirin 820E | 64MP + 8MP + 2MP + 2MP / 32MP | 3800mAh');
+registerPhoneSpecs(['Huawei Nova 13'], '256GB | 12GB RAM | 6.7-inch OLED, 120Hz | Kirin 8000 | 50MP + 8MP / 60MP | 5000mAh');
+registerPhoneSpecs(['Huawei Y7 Prime'], '32GB | 3GB RAM | 5.99-inch IPS LCD, HD+ | Snapdragon 430 | 13MP + 2MP / 8MP | 3000mAh');
+registerPhoneSpecs(['Huawei Pura X'], '256GB | 12GB RAM | 6.3-inch foldable LTPO OLED | Kirin 9020 | 50MP + 40MP + 8MP / 10.7MP | 4720mAh');
+
+registerPhoneSpecs(['Vivo Y9', 'Vivo Y15', 'Vivo Y17', 'Vivo Y20', 'Vivo Y33s'], '128GB | 4GB RAM | 6.5-inch IPS LCD, HD+ | Octa-core | 13MP + 2MP + 2MP / 8MP | 5000mAh');
+registerPhoneSpecs(['Vivo Y200', 'Vivo V30'], '128GB | 8GB RAM | 6.67-inch AMOLED, 120Hz | Snapdragon 4 Gen 2 / Snapdragon 7 Gen 3 | 50MP + 8MP / 16MP | 5000mAh');
+registerPhoneSpecs(['Vivo V29', 'Vivo V30 Pro', 'Vivo V40', 'Vivo V50 Lite', 'Vivo V70', 'Vivo X300 FE', 'Vivo Y500', 'Vivo Y70'], '256GB | 8GB RAM | 6.7-inch AMOLED, 120Hz | Octa-core | 50MP + 8MP + 2MP / 32MP | 5000mAh');
+
+registerPhoneSpecs(['LG K40', 'LG K51'], '64GB | 3GB RAM | 6.26-inch IPS LCD, HD+ | Octa-core | 13MP + 5MP + 2MP / 8MP | 3500mAh');
+registerPhoneSpecs(['LG K62'], '128GB | 4GB RAM | 6.6-inch IPS LCD, HD+ | MediaTek Helio P35 | 48MP + 5MP + 2MP + 2MP / 28MP | 4000mAh');
+registerPhoneSpecs(['LG Stylo', 'LG Stylo 6'], '64GB | 3GB RAM | 6.8-inch IPS LCD, FHD+ | MediaTek Helio P35 | 13MP + 5MP + 5MP / 13MP | 4000mAh');
+registerPhoneSpecs(['LG Velvet'], '128GB | 6GB RAM | 6.8-inch P-OLED, FHD+ | Snapdragon 765G | 48MP + 8MP + 5MP / 16MP | 4300mAh');
+
+function getPhoneSpecs(name) {
+  return PHONE_SPECS_DB[normalizePhoneModel(name)] || '';
+}
+
+function getPhoneSpecParts(specs) {
+  return String(specs || '').split('|').map(part => part.trim());
+}
+
+function applyPhoneSpecsToCard(card, suppliedSpecs) {
+  if (!card || card.dataset.productType === 'accessory') return;
+  const name = card.dataset.name || card.querySelector('h3')?.textContent || '';
+  const currentMemory = String(card.dataset.specs || card.dataset.memory || '').trim();
+  const databaseSpecs = getPhoneSpecs(name);
+  const fullSpecs = String(suppliedSpecs || '').includes('|')
+    ? String(suppliedSpecs).trim()
+    : (currentMemory.includes('|') ? currentMemory : databaseSpecs || currentMemory || '128GB');
+  const memory = getPhoneSpecParts(fullSpecs)[0] || '128GB';
+  card.dataset.specs = fullSpecs;
+  card.dataset.memory = memory;
+  const memoryLabel = card.querySelector('.product-info .spec strong');
+  if (memoryLabel) memoryLabel.textContent = memory;
+}
+
 const extraProducts = {
   galaxy: [
     ['galaxy a11.jpg', 'Samsung A11'], ['galaxy A12.jpg', 'Samsung Galaxy A12'],
@@ -76,17 +167,146 @@ function addExtraProducts() {
       card.dataset.brand = brandLabel;
       card.dataset.cloudBrand = folder;
       card.dataset.name = name;
-      card.dataset.memory = 'متنوع';
+      card.dataset.memory = getPhoneSpecParts(getPhoneSpecs(name))[0] || 'متنوع';
       card.dataset.price = 'السعر عند الطلب';
       card.innerHTML = `<div class="product-image"><img src="./${imgDir}/${encodeURI(file)}" alt="${name}" loading="lazy"></div>
-        <div class="product-info"><h3>${name}</h3><div class="spec"><span>📱 الذاكرة</span><strong>متنوع</strong></div><div class="spec"><span>💰 السعر</span><strong>عند الطلب</strong></div>
+        <div class="product-info"><h3>${name}</h3><div class="spec"><span>📱 الذاكرة</span><strong>${card.dataset.memory}</strong></div><div class="spec"><span>💰 السعر</span><strong>عند الطلب</strong></div>
         <div class="product-qty"><button type="button" class="qty-btn" data-change="-1">−</button><input class="quantity-value" type="number" min="1" value="1" readonly><button type="button" class="qty-btn" data-change="1">+</button></div><button type="button" class="button button-primary book-button">احجز الآن</button></div>`;
+      applyPhoneSpecsToCard(card);
       productGrid.appendChild(card);
     });
   });
 }
 
 addExtraProducts();
+
+function closePhoneSpecsModal() {
+  const modal = document.querySelector('#phone-specs-modal');
+  if (!modal) return;
+  modal.classList.remove('open');
+  modal.setAttribute('aria-hidden', 'true');
+  document.body.classList.remove('modal-open');
+}
+
+function openPhoneSpecsModal(card) {
+  if (!card || card.dataset.productType === 'accessory') return;
+  const modal = document.querySelector('#phone-specs-modal');
+  const image = card.querySelector('.product-image img');
+  const specs = getPhoneSpecParts(card.dataset.specs || getPhoneSpecs(card.dataset.name));
+  if (!modal || !image) return;
+
+  modal.querySelector('.phone-specs-modal-image').src = image.currentSrc || image.src;
+  modal.querySelector('.phone-specs-modal-image').alt = card.dataset.name || image.alt || '';
+  modal.querySelector('.phone-specs-modal-title').textContent = card.dataset.name || image.alt || 'هاتف';
+  modal.querySelector('.phone-specs-modal-price').textContent = card.dataset.price || 'السعر عند الطلب';
+  const rows = [
+    ['الذاكرة', specs[0]],
+    ['الرام', specs[1]],
+    ['الشاشة', specs[2]],
+    ['المعالج', specs[3]],
+    ['الكاميرا', specs[4]],
+    ['البطارية', specs[5]]
+  ];
+  modal.querySelector('.phone-specs-modal-list').innerHTML = rows.map(([label, value]) =>
+    `<li><span>${label}</span><strong>${escapeHtml(value || 'غير متوفر')}</strong></li>`
+  ).join('');
+  modal.querySelector('.phone-specs-book').onclick = () => {
+    closePhoneSpecsModal();
+    openBooking(card);
+  };
+  modal.classList.add('open');
+  modal.setAttribute('aria-hidden', 'false');
+  document.body.classList.add('modal-open');
+}
+
+function decoratePhoneCard(card) {
+  if (!card || card.dataset.productType === 'accessory') return;
+  applyPhoneSpecsToCard(card);
+  const imageWrap = card.querySelector('.product-image');
+  if (!imageWrap) return;
+  imageWrap.classList.add('phone-image-clickable');
+  imageWrap.setAttribute('role', 'button');
+  imageWrap.setAttribute('tabindex', '0');
+  imageWrap.setAttribute('aria-label', `عرض مواصفات ${card.dataset.name || 'الهاتف'}`);
+  if (!imageWrap.querySelector('.phone-specs-badge')) {
+    const badge = document.createElement('span');
+    badge.className = 'phone-specs-badge';
+    badge.textContent = '👁️ عرض المواصفات';
+    imageWrap.appendChild(badge);
+  }
+}
+
+function setupPhoneSpecsUI() {
+  if (!document.querySelector('#phone-specs-ui-style')) {
+    const style = document.createElement('style');
+    style.id = 'phone-specs-ui-style';
+    style.textContent = `
+      .product-image.phone-image-clickable { position: relative; cursor: pointer; }
+      .product-image.phone-image-clickable img { transition: transform .2s ease; }
+      .product-image.phone-image-clickable:hover img { transform: scale(1.035); }
+      .phone-specs-badge { position: absolute; top: 10px; left: 10px; z-index: 2; padding: 5px 9px; border-radius: 20px; color: #fff; background: rgba(15, 23, 42, .68); font-size: 12px; line-height: 1.4; pointer-events: none; }
+      .phone-specs-modal { position: fixed; inset: 0; z-index: 10000; display: none; align-items: center; justify-content: center; padding: 18px; background: rgba(15, 23, 42, .72); }
+      .phone-specs-modal.open { display: flex; }
+      .phone-specs-dialog { position: relative; width: min(760px, 100%); max-height: 92vh; overflow-y: auto; padding: 22px; border-radius: 16px; background: #fff; color: #1e293b; box-shadow: 0 18px 55px rgba(0,0,0,.3); }
+      .phone-specs-close { position: absolute; top: 8px; left: 10px; width: 38px; height: 38px; border: 0; border-radius: 50%; background: rgba(15,23,42,.75); color: #fff; font-size: 26px; cursor: pointer; }
+      .phone-specs-modal-content { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; align-items: center; }
+      .phone-specs-modal-image { width: 100%; max-height: 310px; object-fit: contain; border-radius: 12px; }
+      .phone-specs-modal-title { margin: 0 0 8px; }
+      .phone-specs-modal-price { margin: 0 0 12px; font-weight: 700; }
+      .phone-specs-modal-list { display: grid; gap: 7px; padding: 0; margin: 0 0 16px; list-style: none; }
+      .phone-specs-modal-list li { display: flex; justify-content: space-between; gap: 12px; padding: 7px 0; border-bottom: 1px solid #e2e8f0; }
+      .phone-specs-modal-list li span { flex: 0 0 auto; color: #64748b; }
+      .phone-specs-modal-list li strong { text-align: left; }
+      @media (max-width: 600px) { .phone-specs-dialog { padding: 18px; } .phone-specs-modal-content { grid-template-columns: 1fr; gap: 12px; } .phone-specs-modal-image { max-height: 210px; } }
+    `;
+    document.head.appendChild(style);
+  }
+
+  if (!document.querySelector('#phone-specs-modal')) {
+    const modal = document.createElement('div');
+    modal.id = 'phone-specs-modal';
+    modal.className = 'phone-specs-modal';
+    modal.setAttribute('aria-hidden', 'true');
+    modal.innerHTML = `
+      <section class="phone-specs-dialog" role="dialog" aria-modal="true" aria-labelledby="phone-specs-modal-title">
+        <button type="button" class="phone-specs-close" aria-label="إغلاق">×</button>
+        <div class="phone-specs-modal-content">
+          <img class="phone-specs-modal-image" alt="">
+          <div>
+            <h2 class="phone-specs-modal-title" id="phone-specs-modal-title"></h2>
+            <p class="phone-specs-modal-price"></p>
+            <ul class="phone-specs-modal-list"></ul>
+            <button type="button" class="button button-primary phone-specs-book">احجز الآن</button>
+          </div>
+        </div>
+      </section>`;
+    modal.addEventListener('click', event => {
+      if (event.target === modal || event.target.closest('.phone-specs-close')) closePhoneSpecsModal();
+    });
+    document.body.appendChild(modal);
+  }
+
+  document.querySelectorAll('.product-card').forEach(decoratePhoneCard);
+}
+
+setupPhoneSpecsUI();
+
+document.addEventListener('click', event => {
+  const target = event.target instanceof Element ? event.target : null;
+  const imageWrap = target?.closest('.product-card .product-image.phone-image-clickable');
+  if (!imageWrap || target.closest('button')) return;
+  openPhoneSpecsModal(imageWrap.closest('.product-card'));
+});
+
+document.addEventListener('keydown', event => {
+  const target = event.target instanceof Element ? event.target : null;
+  const imageWrap = target?.closest('.product-image.phone-image-clickable');
+  if (imageWrap && (event.key === 'Enter' || event.key === ' ')) {
+    event.preventDefault();
+    openPhoneSpecsModal(imageWrap.closest('.product-card'));
+  }
+  if (event.key === 'Escape') closePhoneSpecsModal();
+});
 
 function setupLiveProductSearch() {
   const productGrid = document.querySelector('.product-grid');
@@ -234,7 +454,7 @@ function openBooking(button) {
   const selectedQty = qtyField ? Number(qtyField.value || 1) : 1;
 
   productName.value = product.dataset.name || '';
-  productMemory.value = product.dataset.memory || '';
+  productMemory.value = product.dataset.specs || product.dataset.memory || '';
   productPrice.value = product.dataset.price || '';
   quantityInput.value = String(Math.max(1, selectedQty));
   bookingModal.classList.add('open');
@@ -281,7 +501,7 @@ if (menuToggle && navLinks) {
 }
 
 if (bookingForm) {
-  bookingForm.addEventListener('submit', (event) => {
+  bookingForm.addEventListener('submit', async (event) => {
     event.preventDefault();
     const formData = new FormData(bookingForm);
     const message = [
@@ -296,12 +516,53 @@ if (bookingForm) {
     ].join('\n');
 
     const waUrl = `https://wa.me/967771628115?text=${encodeURIComponent(message)}`;
-    window.open(waUrl, '_blank', 'noopener,noreferrer');
+    const whatsappWindow = window.open('', '_blank');
+    try {
+      await saveStoreOrder(
+        String(formData.get('customerName') || ''),
+        String(formData.get('customerPhone') || ''),
+        [{
+          name: String(formData.get('product') || ''),
+          memory: String(formData.get('memory') || ''),
+          price: parsePrice(formData.get('price')),
+          quantity: Math.max(1, Number(formData.get('quantity') || 1)),
+          notes: String(formData.get('notes') || '')
+        }]
+      );
+    } catch (error) {
+      console.error(error);
+      alert('تعذر حفظ الطلب في قاعدة البيانات، لكن يمكنك متابعة الإرسال عبر واتساب.');
+    }
+    if (whatsappWindow) {
+      whatsappWindow.location.href = waUrl;
+    } else {
+      window.location.href = waUrl;
+    }
     closeBooking();
   });
 }
 const TSN_SUPABASE_URL = 'https://' + 'xoxazpavyzylmqxliuja' + '.supabase.co';
 const TSN_SUPABASE_KEY = 'sb_publishable_bp1SjsOSovXcbT8EQQrEBA_W4BUPrzB';
+
+async function saveStoreOrder(customerName, customerPhone, items) {
+  const response = await fetch(`${TSN_SUPABASE_URL}/rest/v1/orders`, {
+    method: 'POST',
+    headers: {
+      apikey: TSN_SUPABASE_KEY,
+      Authorization: `Bearer ${TSN_SUPABASE_KEY}`,
+      'Content-Type': 'application/json',
+      Prefer: 'return=minimal'
+    },
+    body: JSON.stringify({
+      customer_name: customerName,
+      customer_phone: customerPhone,
+      items,
+      status: 'pending',
+      created_at: new Date().toISOString()
+    })
+  });
+  if (!response.ok) throw new Error(`تعذر حفظ الطلب (${response.status})`);
+}
 
 function isAccessoriesPage() {
   return document.body?.dataset.page === 'accessories';
@@ -482,6 +743,7 @@ function createStoreCard(product, isAccessory = false) {
     </div>`;
   applyStockDisplay(card, product.stock, product.status);
   if (enabled) applyDiscountToCard(card, product);
+  if (!isAccessory) decoratePhoneCard(card);
   return card;
 }
 
@@ -669,11 +931,12 @@ async function loadCloudPhones() {
         if (titleEl) titleEl.textContent = p.name;
         const imgEl = existingCard.querySelector('img');
         if (imgEl && p.image_url) imgEl.src = p.image_url;
+        applyPhoneSpecsToCard(existingCard, p.memory);
         const specs = existingCard.querySelectorAll('.spec strong');
-        if (specs.length >= 1 && p.memory) specs[0].textContent = p.memory;
         if (specs.length >= 2) specs[1].textContent = priceText;
         applyStockDisplay(existingCard, p.stock, p.status);
         applyDiscountToCard(existingCard, p);
+        decoratePhoneCard(existingCard);
         return;
       }
 
@@ -703,8 +966,10 @@ async function loadCloudPhones() {
             <button type="button" class="add-cart-btn" style="background:#16a34a; color:#fff; border:none; border-radius:6px; padding:8px; cursor:pointer; font-weight:bold;">+ للسلة</button>
           </div>
         </div>`;
+      applyPhoneSpecsToCard(card, p.memory);
       applyStockDisplay(card, p.stock, p.status);
       applyDiscountToCard(card, p);
+      decoratePhoneCard(card);
       productGrid.prepend(card);
     });
   } catch (e) { console.error(e); }
@@ -868,12 +1133,13 @@ function saveCart() {
   updateCartUI();
 }
 
-function sendCartToWhatsApp() {
+async function sendCartToWhatsApp() {
   if (cart.length === 0) return alert('السلة فارغة');
   const customerName = document.getElementById('cart-customer-name')?.value.trim() || '';
   const customerPhone = document.getElementById('cart-customer-phone')?.value.trim() || '';
   if (!customerName || !customerPhone) return alert('يرجى إدخال اسم العميل ورقم الجوال');
 
+  const whatsappWindow = window.open('', '_blank');
   let total = 0;
   const lines = ['*طلبية جديدة - بن طشان للهواتف الأمريكية*', '', `الاسم: ${customerName}`, `رقم الجوال / العنوان: ${customerPhone}`, '', '*تفاصيل الطلبية:*'];
   cart.forEach((item, idx) => {
@@ -882,7 +1148,22 @@ function sendCartToWhatsApp() {
     lines.push(`${idx + 1}. ${item.name} | الكمية: ${item.qty} | المجموع: ${sub} ريال`);
   });
   lines.push('', `*الإجمالي الكلي: ${total} ريال*`);
-  window.open(`https://wa.me/967771628115?text=${encodeURIComponent(lines.join('\n'))}`, '_blank', 'noopener,noreferrer');
+  const waUrl = `https://wa.me/967771628115?text=${encodeURIComponent(lines.join('\n'))}`;
+  try {
+    await saveStoreOrder(customerName, customerPhone, cart.map(item => ({
+      name: item.name,
+      price: parsePrice(item.price),
+      quantity: Math.max(1, Number(item.qty) || 1)
+    })));
+  } catch (error) {
+    console.error(error);
+    alert('تعذر حفظ الطلب في قاعدة البيانات، لكن يمكنك متابعة الإرسال عبر واتساب.');
+  }
+  if (whatsappWindow) {
+    whatsappWindow.location.href = waUrl;
+  } else {
+    window.location.href = waUrl;
+  }
   cart = [];
   localStorage.removeItem('storeCart');
   closeCartModal();
