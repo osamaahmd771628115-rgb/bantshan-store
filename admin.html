@@ -356,6 +356,31 @@
             color: #fff;
         }
 
+        .admin-section-tabs {
+            display: flex;
+            gap: 8px;
+            overflow-x: auto;
+            margin: 0 0 18px;
+            padding: 2px 0 8px;
+            white-space: nowrap;
+        }
+
+        .admin-section-tabs button {
+            flex: 0 0 auto;
+            width: auto;
+            margin: 0;
+            background: var(--navy);
+        }
+
+        .admin-section-tabs button.active {
+            background: var(--gold);
+            color: var(--navy);
+        }
+
+        .admin-tab-panel[hidden] {
+            display: none !important;
+        }
+
         .admin-phone-card {
             min-width: 0;
             padding: 14px;
@@ -432,6 +457,28 @@
             background: #dc2626;
         }
 
+        .admin-accessory-fields {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 6px 10px;
+            margin-top: 10px;
+        }
+
+        .admin-accessory-fields label {
+            min-width: 0;
+            color: #475569;
+            font-size: 12px;
+        }
+
+        .admin-accessory-fields input {
+            margin: 3px 0 0;
+            padding: 7px 8px;
+        }
+
+        #accessories-load-more[hidden] {
+            display: none !important;
+        }
+
         .admin-phone-file {
             display: none;
         }
@@ -506,7 +553,7 @@
         <div id="dashboard">
             <h1>📱 لوحة إدارة متجر بن طشان للهواتف</h1>
 
-            <div class="stats">
+            <div class="stats stats-grid">
                 <div class="stat-box">
                     <h3>إجمالي المبيعات</h3>
                     <p id="total-sales">0 ريال</p>
@@ -521,7 +568,17 @@
                 </div>
             </div>
 
-            <div class="card">
+            <div class="admin-section-tabs" role="tablist" aria-label="أقسام لوحة الإدارة">
+                <button type="button" class="active" data-admin-tab="phones" role="tab" aria-selected="true">📱
+                    الجوالات</button>
+                <button type="button" data-admin-tab="accessories" role="tab" aria-selected="false">🎧
+                    الإكسسوارات</button>
+                <button type="button" data-admin-tab="offers" role="tab" aria-selected="false">🎁 العروض</button>
+                <button type="button" data-admin-tab="sales" role="tab" aria-selected="false">💰 المبيعات
+                    والحجوزات</button>
+            </div>
+
+            <div class="card admin-tab-panel" data-admin-panel="phones" role="tabpanel">
                 <h2>➕ إضافة هاتف جديد للمعرض</h2>
                 <input type="text" id="p-brand" list="brand-options"
                     placeholder="اختر شركة أو اكتب شركة جديدة (مثل Motorola)">
@@ -553,7 +610,7 @@
                 <button onclick="addPhone()" id="add-btn">نشر الهاتف وتحديث الموقع</button>
             </div>
 
-            <div class="card">
+            <div class="card admin-tab-panel" data-admin-panel="accessories" role="tabpanel" hidden>
                 <h2>🎧 إضافة إكسسوار جديد</h2>
                 <input type="text" id="a-name" placeholder="اسم الإكسسوار (مثال: شاحن آيفون أصلي)">
                 <input type="text" id="a-specs" placeholder="المواصفات / النوع (مثال: 20W USB-C)">
@@ -568,25 +625,11 @@
                 <label>اختر صورة الإكسسوار:</label>
                 <input type="file" id="a-image" accept="image/*">
                 <button class="btn-green" onclick="addAccessory()" id="add-accessory-btn">نشر الإكسسوار</button>
-                <div class="table-wrap">
-                    <table>
-                        <thead>
-                            <tr>
-                                <th>الصورة</th>
-                                <th>الإكسسوار</th>
-                                <th>المواصفات</th>
-                                <th>السعر قبل / بعد</th>
-                                <th>الكمية</th>
-                                <th>الخصم</th>
-                                <th>إجراءات</th>
-                            </tr>
-                        </thead>
-                        <tbody id="accessories-list"></tbody>
-                    </table>
-                </div>
+                <div id="accessories-list" class="admin-phones-grid" aria-live="polite"></div>
+                <button type="button" id="accessories-load-more" class="btn-green" hidden>⬇️ عرض المزيد</button>
             </div>
 
-            <div class="card">
+            <div class="card admin-tab-panel" data-admin-panel="offers" role="tabpanel" hidden>
                 <h2>🎁 عروض الباقات والهدايا الخاصة</h2>
                 <input type="text" id="offer-title" placeholder="عنوان العرض">
                 <textarea id="offer-details" placeholder="تفاصيل الباقة أو الهدية" rows="3"
@@ -609,7 +652,7 @@
                 </div>
             </div>
 
-            <div class="card">
+            <div class="card admin-tab-panel" data-admin-panel="sales" role="tabpanel" hidden>
                 <h2>إدارة المبيعات والحجوزات</h2>
                 <h3>حجوزات الموقع الواردة</h3>
                 <div class="table-wrap">
@@ -633,7 +676,7 @@
                 <button class="btn-green" onclick="recordSale()">تأكيد البيع</button>
             </div>
 
-            <div class="card">
+            <div class="card admin-tab-panel" data-admin-panel="phones" role="tabpanel">
                 <h2>📋 إدارة الجوالات والأسعار</h2>
                 <input type="search" id="admin-search" placeholder="بحث مباشر في الهواتف..."
                     aria-label="بحث في الهواتف">
@@ -650,7 +693,7 @@
                 <div id="phones-list" class="admin-phones-grid" aria-live="polite"></div>
             </div>
 
-            <div class="card">
+            <div class="card admin-tab-panel" data-admin-panel="phones" role="tabpanel">
                 <h2>🔑 تغيير كلمة مرور الدخول</h2>
                 <input type="password" id="new-pass" placeholder="أدخل كلمة المرور الجديدة">
                 <button onclick="changePassword()">حفظ كلمة المرور الجديدة</button>
@@ -707,7 +750,25 @@
 
         let phonesCache = [];
         let accessoriesCache = [];
+        let visibleAccessoryCount = 20;
         let ordersCache = [];
+
+        function setAdminTab(tabName) {
+            document.querySelectorAll('[data-admin-panel]').forEach(panel => {
+                panel.hidden = panel.dataset.adminPanel !== tabName;
+            });
+            document.querySelectorAll('[data-admin-tab]').forEach(tab => {
+                const isActive = tab.dataset.adminTab === tabName;
+                tab.classList.toggle('active', isActive);
+                tab.setAttribute('aria-selected', String(isActive));
+            });
+        }
+
+        document.querySelectorAll('[data-admin-tab]').forEach(tab => {
+            tab.addEventListener('click', () => setAdminTab(tab.dataset.adminTab));
+        });
+        setAdminTab('phones');
+
         const phoneNameInput = document.getElementById('p-name');
         const phoneMemoryInput = document.getElementById('p-memory');
         const phoneSpecsInput = document.getElementById('p-specs');
@@ -954,27 +1015,52 @@
             const list = document.getElementById('accessories-list');
             const res = await fetch(`${SUPABASE_URL}/rest/v1/accessories?select=*&order=id.desc`, { headers: HEADERS });
             if (!res.ok) {
-                list.innerHTML = '<tr><td colspan="7">جدول الإكسسوارات غير جاهز بعد في قاعدة البيانات.</td></tr>';
+                list.innerHTML = '<p>جدول الإكسسوارات غير جاهز بعد في قاعدة البيانات.</p>';
+                document.getElementById('accessories-load-more').hidden = true;
                 return;
             }
-            accessoriesCache = await res.json() || [];
-            list.innerHTML = accessoriesCache.map(a => {
+            const accessories = await res.json();
+            if (!Array.isArray(accessories)) throw new Error('استجابة الإكسسوارات غير صالحة');
+            accessoriesCache = accessories;
+            renderAccessories();
+        }
+
+        function renderAccessories() {
+            const list = document.getElementById('accessories-list');
+            const visibleAccessories = accessoriesCache.slice(0, visibleAccessoryCount);
+            list.innerHTML = visibleAccessories.map(a => {
                 const enabled = a.discount_enabled === true || a.discount_enabled === 'true';
                 const qty = Number(a.stock ?? 0);
-                return `<tr>
-                    <td><img src="${a.image_url || ''}" class="thumb"></td>
-                    <td><input type="text" class="inline-input" value="${a.name || ''}" onchange="updateAccessoryField(${a.id}, 'name', this.value)"></td>
-                    <td><input type="text" class="inline-input" value="${a.specs || a.memory || ''}" onchange="updateAccessoryField(${a.id}, 'specs', this.value)"></td>
-                    <td>
-                        <input type="number" class="inline-input" value="${Number(a.original_price || 0)}" style="width:75px" onchange="updateAccessoryField(${a.id}, 'original_price', Number(this.value))">
-                        / <input type="number" class="inline-input" value="${Number(a.sell_price || 0)}" style="width:75px" onchange="updateAccessoryField(${a.id}, 'sell_price', Number(this.value))">
-                    </td>
-                    <td><input type="number" class="inline-input" min="0" value="${qty}" style="width:65px" onchange="updateAccessoryField(${a.id}, 'stock', Math.max(0, Number(this.value)))"></td>
-                    <td><button class="btn-sm ${enabled ? 'discount-active' : 'discount-off'}" onclick="toggleDiscount(${a.id}, ${enabled ? 'false' : 'true'}, 'accessories')">${enabled ? 'إيقاف الخصم' : 'تفعيل الخصم'}</button></td>
-                    <td><button class="btn-red btn-sm" onclick="deleteAccessory(${a.id})">حذف</button></td>
-                </tr>`;
+                const id = Number(a.id);
+                return `<article class="admin-phone-card admin-accessory-card">
+                    <div class="admin-phone-heading">
+                        <img src="${escapeTableValue(a.image_url || '')}" alt="${escapeTableValue(a.name || 'إكسسوار')}" loading="lazy">
+                        <div>
+                            <h3>${escapeTableValue(a.name || 'إكسسوار')}</h3>
+                            <span class="admin-phone-meta">${escapeTableValue(a.specs || a.memory || '—')}</span>
+                        </div>
+                    </div>
+                    <div class="admin-accessory-fields">
+                        <label>اسم الإكسسوار<input type="text" class="inline-input" value="${escapeTableValue(a.name || '')}" onchange="updateAccessoryField(${id}, 'name', this.value)"></label>
+                        <label>المواصفات<input type="text" class="inline-input" value="${escapeTableValue(a.specs || a.memory || '')}" onchange="updateAccessoryField(${id}, 'specs', this.value)"></label>
+                        <label>السعر قبل الخصم<input type="number" class="inline-input" value="${Number(a.original_price || 0)}" onchange="updateAccessoryField(${id}, 'original_price', Number(this.value))"></label>
+                        <label>سعر البيع<input type="number" class="inline-input" value="${Number(a.sell_price || 0)}" onchange="updateAccessoryField(${id}, 'sell_price', Number(this.value))"></label>
+                        <label>الكمية<input type="number" class="inline-input" min="0" value="${qty}" onchange="updateAccessoryField(${id}, 'stock', Math.max(0, Number(this.value)))"></label>
+                    </div>
+                    <div class="admin-phone-status">${qty > 0 ? '<span class="badge-ok">🟢 متوفر</span>' : '<span class="badge-out">🔴 نفد المخزون</span>'}</div>
+                    <div class="admin-phone-actions">
+                        <button type="button" class="${enabled ? 'discount-active' : 'discount-off'}" onclick="toggleDiscount(${id}, ${enabled ? 'false' : 'true'}, 'accessories')">${enabled ? '🏷️ إيقاف الخصم' : '🏷️ تفعيل الخصم'}</button>
+                        <button type="button" class="btn-red" onclick="deleteAccessory(${id})">🗑️ حذف</button>
+                    </div>
+                </article>`;
             }).join('');
+            document.getElementById('accessories-load-more').hidden = accessoriesCache.length <= visibleAccessoryCount;
         }
+
+        document.getElementById('accessories-load-more').addEventListener('click', () => {
+            visibleAccessoryCount += 20;
+            renderAccessories();
+        });
 
         async function loadSpecialOffers() {
             const list = document.getElementById('special-offers-list');
