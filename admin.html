@@ -330,6 +330,32 @@
             margin-top: 14px;
         }
 
+        .admin-phone-filters {
+            display: flex;
+            gap: 8px;
+            overflow-x: auto;
+            padding: 2px 0 8px;
+            margin-top: 8px;
+            white-space: nowrap;
+            scrollbar-width: thin;
+        }
+
+        .admin-phone-filters button {
+            flex: 0 0 auto;
+            width: auto;
+            margin: 0;
+            padding: 8px 14px;
+            border: 1px solid var(--line);
+            background: #fff;
+            color: var(--navy);
+        }
+
+        .admin-phone-filters button.active {
+            border-color: var(--gold);
+            background: var(--navy);
+            color: #fff;
+        }
+
         .admin-phone-card {
             min-width: 0;
             padding: 14px;
@@ -609,8 +635,18 @@
 
             <div class="card">
                 <h2>📋 إدارة الجوالات والأسعار</h2>
-                <input type="search" id="phones-search" placeholder="بحث مباشر في الهواتف..."
+                <input type="search" id="admin-search" placeholder="بحث مباشر في الهواتف..."
                     aria-label="بحث في الهواتف">
+                <div id="admin-phone-filters" class="admin-phone-filters" aria-label="تصفية الهواتف">
+                    <button type="button" class="active" data-phone-filter="all">الكل</button>
+                    <button type="button" data-phone-filter="Samsung">Samsung</button>
+                    <button type="button" data-phone-filter="iPhone">iPhone</button>
+                    <button type="button" data-phone-filter="Redmi">Redmi</button>
+                    <button type="button" data-phone-filter="Huawei">Huawei</button>
+                    <button type="button" data-phone-filter="Vivo">Vivo</button>
+                    <button type="button" data-phone-filter="LG">LG</button>
+                    <button type="button" data-phone-filter="out-of-stock">🔴 نفد المخزون</button>
+                </div>
                 <div id="phones-list" class="admin-phones-grid" aria-live="polite"></div>
             </div>
 
@@ -731,12 +767,14 @@
                 const card = document.createElement('article');
                 card.className = 'admin-phone-card';
                 card.dataset.phoneId = String(p.id);
+                card.dataset.brand = normalizeBrand(p.brand || '');
+                card.dataset.stock = String(qty);
                 card.innerHTML = `
                     <div class="admin-phone-heading">
                         <img src="${escapeTableValue(p.image_url || '')}" alt="${escapeTableValue(p.name || 'هاتف')}" loading="lazy">
                         <div>
                             <h3>${escapeTableValue(p.name || 'هاتف')}</h3>
-                            <p class="admin-phone-meta">${escapeTableValue(p.brand || 'غير محدد')} · ${escapeTableValue(p.memory || '128GB')}</p>
+                            <p class="admin-phone-meta">${escapeTableValue(p.memory || '128GB')}</p>
                         </div>
                     </div>
                     <p class="admin-phone-price"><strong>${sellPrice.toLocaleString('ar-YE')} ريال</strong>${showOldPrice ? `<del>${originalPrice.toLocaleString('ar-YE')} ريال</del>` : ''}</p>
@@ -1060,12 +1098,6 @@
         }
 
         async function editPhonePrice(id, currentPrice) {
-            const phone = phonesCache.find(item => Number(item.id) === Number(id));
-            const currentOldPrice = Number(phone?.original_price || currentPrice || 0);
-            const enteredOldPrice = prompt('أدخل السعر قبل الخصم:', String(currentOldPrice));
-            if (enteredOldPrice === null) return;
-            const oldPrice = Number(enteredOldPrice);
-            if (!Number.isFinite(oldPrice) || oldPrice <= 0) return alert('يرجى إدخال سعر قديم صحيح أكبر من صفر!');
             const enteredPrice = prompt('أدخل سعر البيع الجديد:', String(currentPrice));
             if (enteredPrice === null) return;
             const newPrice = Number(enteredPrice);
@@ -1073,9 +1105,9 @@
             const response = await fetch(`${SUPABASE_URL}/rest/v1/phones?id=eq.${id}`, {
                 method: 'PATCH',
                 headers: HEADERS,
-                body: JSON.stringify({ original_price: oldPrice, sell_price: newPrice })
+                body: JSON.stringify({ sell_price: newPrice })
             });
-            if (!response.ok) return alert('تعذر حفظ السعرين في Supabase. يرجى المحاولة مرة أخرى.');
+            if (!response.ok) return alert('تعذر حفظ سعر البيع في Supabase. يرجى المحاولة مرة أخرى.');
             await loadDashboard();
         }
 
@@ -1192,14 +1224,27 @@
             await loadDashboard();
         });
 
+        let activePhoneAdminFilter = 'all';
+
         function applyPhonesSearch() {
-            const query = document.getElementById('phones-search').value.trim().toLocaleLowerCase('ar');
+            const query = document.getElementById('admin-search').value.trim().toLocaleLowerCase('ar');
             document.querySelectorAll('#phones-list .admin-phone-card').forEach(card => {
-                card.hidden = !card.textContent.toLocaleLowerCase('ar').includes(query);
+                const matchesSearch = !query || card.textContent.toLocaleLowerCase('ar').includes(query);
+                const matchesFilter = activePhoneAdminFilter === 'all'
+                    || (activePhoneAdminFilter === 'out-of-stock' && Number(card.dataset.stock) <= 0)
+                    || card.dataset.brand === activePhoneAdminFilter;
+                card.hidden = !(matchesSearch && matchesFilter);
             });
         }
 
-        document.getElementById('phones-search').addEventListener('input', applyPhonesSearch);
+        document.getElementById('admin-search').addEventListener('input', applyPhonesSearch);
+        document.getElementById('admin-phone-filters').addEventListener('click', event => {
+            const button = event.target.closest('button[data-phone-filter]');
+            if (!button) return;
+            activePhoneAdminFilter = button.dataset.phoneFilter;
+            document.querySelectorAll('#admin-phone-filters button').forEach(item => item.classList.toggle('active', item === button));
+            applyPhonesSearch();
+        });
 
         document.getElementById('phones-list').addEventListener('click', event => {
             const button = event.target.closest('button[data-action]');

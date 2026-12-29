@@ -249,9 +249,10 @@ function decoratePhoneCard(card) {
   if (!specsButton) {
     specsButton = document.createElement('button');
     specsButton.type = 'button';
-    specsButton.className = 'phone-specs-button';
+    specsButton.className = 'phone-specs-button view-specs-btn';
     specsButton.textContent = '📋 عرض المواصفات الكاملة';
   }
+  specsButton.classList.add('view-specs-btn');
   const quantity = info.querySelector('.product-qty');
   if (quantity) info.insertBefore(specsButton, quantity);
   else info.appendChild(specsButton);
@@ -262,8 +263,23 @@ function setupPhoneSpecsUI() {
     const style = document.createElement('style');
     style.id = 'phone-specs-ui-style';
     style.textContent = `
-      .phone-specs-button { display: block; width: 100%; margin: 8px 0; padding: 10px 12px; border: 1px solid #0ea5e9; border-radius: 8px; background: #e0f2fe; color: #075985; font-weight: 700; cursor: pointer; }
+      body { padding-bottom: 85px; }
+      .phone-specs-button { display: block; width: 100%; margin: 8px 0; padding: 9px 8px; border: 1px solid #0ea5e9; border-radius: 8px; background: #e0f2fe; color: #075985; font-size: 13px; font-weight: 700; white-space: nowrap; cursor: pointer; }
+      .view-specs-btn { white-space: nowrap; font-size: 13px; padding: 9px 8px; }
       .phone-specs-button:hover { background: #bae6fd; }
+      .load-more-phones-button { display: block; width: min(100%, 360px); margin: 22px auto 0; padding: 12px 18px; border: 1px solid #d59b32; border-radius: 10px; background: #102a43; color: #fff; font-weight: 700; cursor: pointer; }
+      .load-more-phones-button:hover { background: #1d4568; }
+      .load-more-phones-button[hidden], #home-special-offers[hidden] { display: none !important; }
+      .product-card.is-load-more-hidden { display: none !important; }
+      #home-special-offers { margin: 0 0 20px; padding: 18px; border: 1px solid #f4d9aa; border-top: 4px solid #d59b32; border-radius: 12px; background: #fff; }
+      #home-special-offers h2 { margin: 0 0 14px; color: #102a43; }
+      .home-special-offers-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 12px; }
+      .home-special-offer-card { display: flex; flex-direction: column; gap: 10px; padding: 14px; border: 1px solid #e2e8f0; border-radius: 10px; background: #f8fafc; }
+      .home-special-offer-card h3, .home-special-offer-card p { margin: 0; }
+      .home-special-offer-card h3 { color: #102a43; }
+      .home-special-offer-card p { color: #475569; white-space: pre-wrap; }
+      .home-special-offer-card strong { color: #047857; }
+      .home-special-offer-card .button { margin-top: auto; }
       .old-price { margin-inline-end: 8px; color: #64748b; font-size: .9em; text-decoration: line-through; }
       .new-price { color: #dc2626; font-weight: 700; }
       .phone-specs-modal { position: fixed; inset: 0; z-index: 10000; display: none; align-items: center; justify-content: center; padding: 18px; background: rgba(15, 23, 42, .72); }
@@ -349,6 +365,7 @@ function setupLiveProductSearch() {
 setupLiveProductSearch();
 
 let activeProductFilter = 'all';
+let visiblePhoneCount = 20;
 
 function normalizeBrand(value) {
   const normalized = String(value || '').trim().toLowerCase();
@@ -376,15 +393,101 @@ function getCardBrand(card) {
 function applyProductVisibility() {
   const searchInput = document.querySelector('#phone-live-search');
   const query = searchInput ? searchInput.value.trim().toLocaleLowerCase('ar') : '';
-  document.querySelectorAll('.product-grid .product-card').forEach(card => {
+  const mainGrid = document.querySelector('#products .product-grid');
+  const cards = mainGrid
+    ? [...mainGrid.querySelectorAll('.product-card')]
+    : [...document.querySelectorAll('.product-grid .product-card')];
+  let visiblePhoneMatches = 0;
+  let matchingPhoneCount = 0;
+  cards.forEach(card => {
     const title = card.dataset.name || card.querySelector('h3')?.textContent || '';
     const matchesSearch = !query || title.toLocaleLowerCase('ar').includes(query);
     const brand = getCardBrand(card);
+    const isAccessory = card.dataset.productType === 'accessory';
     const matchesBrand = activeProductFilter === 'all'
-      || (activeProductFilter === 'offers' && card.dataset.discountEnabled === 'true')
-      || (activeProductFilter === 'accessories' && card.dataset.productType === 'accessory')
+      || (activeProductFilter === 'offers' && !isAccessory && card.dataset.discountEnabled === 'true')
+      || (activeProductFilter === 'accessories' && isAccessory)
       || brand === activeProductFilter;
-    card.classList.toggle('is-filtered', !(matchesSearch && matchesBrand));
+    const matches = matchesSearch && matchesBrand;
+    const isPhone = !isAccessory;
+    let beyondVisibleCount = false;
+    if (matches && isPhone && mainGrid) {
+      matchingPhoneCount += 1;
+      beyondVisibleCount = activeProductFilter !== 'offers' && visiblePhoneMatches >= visiblePhoneCount;
+      visiblePhoneMatches += 1;
+    }
+    card.classList.toggle('is-filtered', !matches);
+    card.classList.toggle('is-load-more-hidden', matches && isPhone && beyondVisibleCount);
+  });
+
+  const loadMoreButton = document.querySelector('#show-more-phones');
+  if (loadMoreButton) loadMoreButton.hidden = activeProductFilter === 'offers' || matchingPhoneCount <= visiblePhoneCount;
+  setHomeSpecialOffersVisibility(activeProductFilter === 'offers');
+}
+
+function setupLoadMorePhones() {
+  if (!location.pathname.toLowerCase().includes('7-index.html')) return;
+  const grid = document.querySelector('#products .product-grid');
+  if (!grid || document.querySelector('#show-more-phones')) return;
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.id = 'show-more-phones';
+  button.className = 'load-more-phones-button';
+  button.textContent = '⬇️ عرض المزيد من الهواتف';
+  button.addEventListener('click', () => {
+    visiblePhoneCount += 20;
+    applyProductVisibility();
+  });
+  grid.after(button);
+}
+
+function setHomeSpecialOffersVisibility(visible) {
+  const productGrid = document.querySelector('#products .product-grid');
+  if (!productGrid) return;
+  let section = document.querySelector('#home-special-offers');
+  if (!section) {
+    section = document.createElement('section');
+    section.id = 'home-special-offers';
+    section.hidden = true;
+    section.innerHTML = '<h2>🎁 عروض الباقات والهدايا</h2><div class="home-special-offers-grid"></div>';
+    productGrid.before(section);
+  }
+  section.hidden = !visible;
+  if (!visible || section.dataset.loaded === 'true' || section.dataset.loading === 'true') return;
+
+  section.dataset.loading = 'true';
+  const cards = section.querySelector('.home-special-offers-grid');
+  cards.innerHTML = '<p>جاري تحميل عروض الباقات والهدايا...</p>';
+  fetch(`${TSN_SUPABASE_URL}/rest/v1/special_offers?select=*&order=id.desc`, {
+    headers: { apikey: TSN_SUPABASE_KEY, Authorization: `Bearer ${TSN_SUPABASE_KEY}` }
+  }).then(response => {
+    if (!response.ok) throw new Error(`تعذر تحميل عروض الباقات (${response.status})`);
+    return response.json();
+  }).then(offers => {
+    if (!Array.isArray(offers)) throw new Error('استجابة عروض الباقات غير صالحة');
+    cards.innerHTML = '';
+    if (offers.length === 0) {
+      cards.innerHTML = '<p>لا توجد عروض باقات أو هدايا حالياً.</p>';
+      return;
+    }
+    offers.forEach(offer => {
+      const titleText = String(offer.title || 'عرض خاص');
+      const title = escapeHtml(titleText);
+      const details = escapeHtml(String(offer.details || ''));
+      const price = Number(offer.price || 0);
+      const priceText = price > 0 ? `${price.toLocaleString('ar-YE')} ريال` : 'السعر عند الطلب';
+      const message = encodeURIComponent(`أرغب بحجز العرض: ${titleText}${price > 0 ? ` - السعر: ${priceText}` : ''}`);
+      const card = document.createElement('article');
+      card.className = 'home-special-offer-card';
+      card.innerHTML = `<h3>${title}</h3><p>${details}</p><strong>${priceText}</strong><a class="button button-primary" href="https://wa.me/967771628115?text=${message}" target="_blank" rel="noopener noreferrer">احجز العرض عبر واتساب</a>`;
+      cards.appendChild(card);
+    });
+  }).catch(error => {
+    console.error(error);
+    cards.innerHTML = '<p>تعذر تحميل عروض الباقات حالياً. يرجى المحاولة لاحقاً.</p>';
+  }).finally(() => {
+    section.dataset.loading = 'false';
+    section.dataset.loaded = 'true';
   });
 }
 
@@ -407,11 +510,7 @@ function setupDynamicProductFilters() {
     bar.appendChild(button);
   };
   addButton('الكل', 'all');
-  const offersLink = document.createElement('a');
-  offersLink.className = 'filter-button offers';
-  offersLink.href = 'offers.html';
-  offersLink.textContent = '🔥 العروض';
-  bar.appendChild(offersLink);
+  addButton('🔥 العروض', 'offers', 'offers');
   addButton('🎧 الإكسسوارات', 'accessories');
   [...brands].filter(brand => brand && brand !== 'أخرى').sort((a, b) => a.localeCompare(b, 'ar')).forEach(brand => {
     addButton(brand, brand);
@@ -426,6 +525,7 @@ function setupDynamicProductFilters() {
     });
   });
 
+  setupLoadMorePhones();
   applyProductVisibility();
   activateBrandFilterFromHash();
 }
@@ -636,6 +736,7 @@ function applyStockDisplay(card, stockValue, statusValue) {
 function applyDiscountToCard(card, product) {
   if (!card || !product) return;
   const enabled = product.discount_enabled === true || product.discount_enabled === 'true';
+  card.dataset.discountEnabled = String(enabled);
   if (!enabled) {
     card.querySelector('.discount-badge')?.remove();
     card.dataset.discountEnabled = 'false';
@@ -731,6 +832,7 @@ async function applyPromotionsToCurrentPage() {
       const product = phones.find(p => String(p.name || '').trim().toLowerCase() === name);
       if (product) applyDiscountToCard(card, product);
     });
+    applyProductVisibility();
   } catch (error) {
     console.error(error);
   }
