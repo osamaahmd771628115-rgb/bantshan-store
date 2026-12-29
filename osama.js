@@ -81,15 +81,23 @@ function getPhoneSpecParts(specs) {
   return String(specs || '').split('|').map(part => part.trim());
 }
 
-function applyPhoneSpecsToCard(card, suppliedSpecs) {
+function applyPhoneSpecsToCard(card, suppliedSpecs, suppliedMemory) {
   if (!card || card.dataset.productType === 'accessory') return;
   const name = card.dataset.name || card.querySelector('h3')?.textContent || '';
-  const currentMemory = String(card.dataset.specs || card.dataset.memory || '').trim();
+  const currentSpecs = String(card.dataset.specs || '').trim();
+  const currentMemory = String(card.dataset.memory || '').trim();
   const databaseSpecs = getPhoneSpecs(name);
-  const fullSpecs = String(suppliedSpecs || '').includes('|')
-    ? String(suppliedSpecs).trim()
-    : (currentMemory.includes('|') ? currentMemory : databaseSpecs || currentMemory || '128GB');
-  const memory = getPhoneSpecParts(fullSpecs)[0] || '128GB';
+  const fullSpecs = String(suppliedSpecs || '').trim()
+    || currentSpecs
+    || (currentMemory.includes('|') ? currentMemory : '')
+    || databaseSpecs
+    || currentMemory
+    || '128GB';
+  const suppliedMemoryValue = String(suppliedMemory || '').trim();
+  const memory = (suppliedMemoryValue.includes('|') ? getPhoneSpecParts(suppliedMemoryValue)[0] : suppliedMemoryValue)
+    || (currentMemory.includes('|') ? getPhoneSpecParts(currentMemory)[0] : '')
+    || (fullSpecs.includes('|') ? getPhoneSpecParts(fullSpecs)[0] : fullSpecs)
+    || '128GB';
   card.dataset.specs = fullSpecs;
   card.dataset.memory = memory;
   const memoryLabel = card.querySelector('.product-info .spec strong');
@@ -222,18 +230,18 @@ function openPhoneSpecsModal(card) {
 function decoratePhoneCard(card) {
   if (!card || card.dataset.productType === 'accessory') return;
   applyPhoneSpecsToCard(card);
-  const imageWrap = card.querySelector('.product-image');
-  if (!imageWrap) return;
-  imageWrap.classList.add('phone-image-clickable');
-  imageWrap.setAttribute('role', 'button');
-  imageWrap.setAttribute('tabindex', '0');
-  imageWrap.setAttribute('aria-label', `عرض مواصفات ${card.dataset.name || 'الهاتف'}`);
-  if (!imageWrap.querySelector('.phone-specs-badge')) {
-    const badge = document.createElement('span');
-    badge.className = 'phone-specs-badge';
-    badge.textContent = '👁️ عرض المواصفات';
-    imageWrap.appendChild(badge);
+  const info = card.querySelector('.product-info');
+  if (!info) return;
+  let specsButton = info.querySelector('.phone-specs-button');
+  if (!specsButton) {
+    specsButton = document.createElement('button');
+    specsButton.type = 'button';
+    specsButton.className = 'phone-specs-button';
+    specsButton.textContent = '📋 عرض المواصفات الكاملة';
   }
+  const quantity = info.querySelector('.product-qty');
+  if (quantity) info.insertBefore(specsButton, quantity);
+  else info.appendChild(specsButton);
 }
 
 function setupPhoneSpecsUI() {
@@ -241,10 +249,10 @@ function setupPhoneSpecsUI() {
     const style = document.createElement('style');
     style.id = 'phone-specs-ui-style';
     style.textContent = `
-      .product-image.phone-image-clickable { position: relative; cursor: pointer; }
-      .product-image.phone-image-clickable img { transition: transform .2s ease; }
-      .product-image.phone-image-clickable:hover img { transform: scale(1.035); }
-      .phone-specs-badge { position: absolute; top: 10px; left: 10px; z-index: 2; padding: 5px 9px; border-radius: 20px; color: #fff; background: rgba(15, 23, 42, .68); font-size: 12px; line-height: 1.4; pointer-events: none; }
+      .phone-specs-button { display: block; width: 100%; margin: 8px 0; padding: 10px 12px; border: 1px solid #0ea5e9; border-radius: 8px; background: #e0f2fe; color: #075985; font-weight: 700; cursor: pointer; }
+      .phone-specs-button:hover { background: #bae6fd; }
+      .old-price { margin-inline-end: 8px; color: #64748b; font-size: .9em; text-decoration: line-through; }
+      .new-price { color: #dc2626; font-weight: 700; }
       .phone-specs-modal { position: fixed; inset: 0; z-index: 10000; display: none; align-items: center; justify-content: center; padding: 18px; background: rgba(15, 23, 42, .72); }
       .phone-specs-modal.open { display: flex; }
       .phone-specs-dialog { position: relative; width: min(760px, 100%); max-height: 92vh; overflow-y: auto; padding: 22px; border-radius: 16px; background: #fff; color: #1e293b; box-shadow: 0 18px 55px rgba(0,0,0,.3); }
@@ -293,18 +301,11 @@ setupPhoneSpecsUI();
 
 document.addEventListener('click', event => {
   const target = event.target instanceof Element ? event.target : null;
-  const imageWrap = target?.closest('.product-card .product-image.phone-image-clickable');
-  if (!imageWrap || target.closest('button')) return;
-  openPhoneSpecsModal(imageWrap.closest('.product-card'));
+  const specsButton = target?.closest('.product-card .phone-specs-button');
+  if (specsButton) openPhoneSpecsModal(specsButton.closest('.product-card'));
 });
 
 document.addEventListener('keydown', event => {
-  const target = event.target instanceof Element ? event.target : null;
-  const imageWrap = target?.closest('.product-image.phone-image-clickable');
-  if (imageWrap && (event.key === 'Enter' || event.key === ' ')) {
-    event.preventDefault();
-    openPhoneSpecsModal(imageWrap.closest('.product-card'));
-  }
   if (event.key === 'Escape') closePhoneSpecsModal();
 });
 
@@ -719,7 +720,14 @@ async function applyPromotionsToCurrentPage() {
 
 function createStoreCard(product, isAccessory = false) {
   const name = String(product.name || (isAccessory ? 'إكسسوار' : 'جوال'));
-  const specs = String(isAccessory ? (product.specs || product.memory || 'متنوع') : (product.memory || '128GB'));
+  const fullSpecs = String(product.specs
+    || (String(product.memory || '').includes('|') ? product.memory : '')
+    || getPhoneSpecs(name)
+    || product.memory
+    || '128GB');
+  const specs = String(isAccessory
+    ? (product.specs || product.memory || 'متنوع')
+    : (product.memory || (fullSpecs.includes('|') ? getPhoneSpecParts(fullSpecs)[0] : fullSpecs)));
   const salePrice = Number(product.sell_price || 0);
   const originalPrice = Number(product.original_price || 0);
   const enabled = product.discount_enabled === true || product.discount_enabled === 'true';
@@ -729,6 +737,7 @@ function createStoreCard(product, isAccessory = false) {
   card.className = 'product-card extra-product';
   card.dataset.name = name;
   card.dataset.memory = specs;
+  if (!isAccessory) card.dataset.specs = fullSpecs;
   card.dataset.price = priceText;
   card.dataset.productType = isAccessory ? 'accessory' : 'phone';
   card.innerHTML = `
@@ -743,7 +752,10 @@ function createStoreCard(product, isAccessory = false) {
     </div>`;
   applyStockDisplay(card, product.stock, product.status);
   if (enabled) applyDiscountToCard(card, product);
-  if (!isAccessory) decoratePhoneCard(card);
+  if (!isAccessory) {
+    applyPhoneSpecsToCard(card, fullSpecs, specs);
+    decoratePhoneCard(card);
+  }
   return card;
 }
 
@@ -931,7 +943,7 @@ async function loadCloudPhones() {
         if (titleEl) titleEl.textContent = p.name;
         const imgEl = existingCard.querySelector('img');
         if (imgEl && p.image_url) imgEl.src = p.image_url;
-        applyPhoneSpecsToCard(existingCard, p.memory);
+        applyPhoneSpecsToCard(existingCard, p.specs || (String(p.memory || '').includes('|') ? p.memory : ''), p.memory);
         const specs = existingCard.querySelectorAll('.spec strong');
         if (specs.length >= 2) specs[1].textContent = priceText;
         applyStockDisplay(existingCard, p.stock, p.status);
@@ -941,14 +953,21 @@ async function loadCloudPhones() {
       }
 
       const safeName = escapeHtml(String(p.name || 'جوال'));
-      const safeMemory = escapeHtml(String(p.memory || '128GB'));
+      const fullSpecs = String(p.specs
+        || (String(p.memory || '').includes('|') ? p.memory : '')
+        || getPhoneSpecs(p.name)
+        || p.memory
+        || '128GB');
+      const phoneMemory = String(p.memory || (fullSpecs.includes('|') ? getPhoneSpecParts(fullSpecs)[0] : fullSpecs));
+      const safeMemory = escapeHtml(phoneMemory);
       const safeImageUrl = escapeHtml(String(p.image_url || ''));
       const card = document.createElement('article');
       card.className = 'product-card extra-product';
       card.dataset.brand = cloudBrand;
       card.dataset.cloudBrand = p.brand || '';
       card.dataset.name = p.name || 'جوال';
-      card.dataset.memory = p.memory || '128GB';
+      card.dataset.memory = phoneMemory;
+      card.dataset.specs = fullSpecs;
       card.dataset.price = priceText;
       card.innerHTML = `
         <div class="product-image"><img src="${safeImageUrl}" alt="${safeName}" loading="lazy"></div>
@@ -966,7 +985,7 @@ async function loadCloudPhones() {
             <button type="button" class="add-cart-btn" style="background:#16a34a; color:#fff; border:none; border-radius:6px; padding:8px; cursor:pointer; font-weight:bold;">+ للسلة</button>
           </div>
         </div>`;
-      applyPhoneSpecsToCard(card, p.memory);
+      applyPhoneSpecsToCard(card, fullSpecs, phoneMemory);
       applyStockDisplay(card, p.stock, p.status);
       applyDiscountToCard(card, p);
       decoratePhoneCard(card);

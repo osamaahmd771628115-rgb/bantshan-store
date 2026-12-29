@@ -243,7 +243,9 @@
                     <option value="الإكسسوارات">
                 </datalist>
                 <input type="text" id="p-name" placeholder="اسم الهاتف (مثال: iPhone 15 Pro Max)">
-                <input type="text" id="p-memory" placeholder="الذاكرة | الرام | الشاشة | المعالج | الكاميرا | البطارية">
+                <input type="text" id="p-memory" placeholder="الذاكرة (مثال: 128GB)">
+                <input type="text" id="p-specs"
+                    placeholder="المواصفات الكاملة | الرام | الشاشة | المعالج | الكاميرا | البطارية">
                 <input type="number" id="p-buy" placeholder="سعر الشراء / التكلفة (سري لحساب الأرباح)">
                 <input type="number" id="p-sell" placeholder="سعر البيع للزبائن">
                 <input type="number" id="p-stock" value="5" min="0" placeholder="الكمية المتوفرة في المحل (مثال: 5)">
@@ -341,8 +343,8 @@
 
             <div class="card">
                 <h2>📋 إدارة الجوالات والأسعار</h2>
-                <button class="btn-orange" id="import-btn" onclick="importAllCatalog()">📥 استيراد جميع هواتف المتجر إلى
-                    قاعدة البيانات (مرة واحدة)</button>
+                <input type="search" id="phones-search" placeholder="بحث مباشر في الهواتف..."
+                    aria-label="بحث في الهواتف">
                 <div class="table-wrap">
                     <table>
                         <thead>
@@ -350,6 +352,7 @@
                                 <th>الصورة</th>
                                 <th>المنتج</th>
                                 <th>الشركة</th>
+                                <th>المواصفات</th>
                                 <th>سعر البيع</th>
                                 <th>الكمية</th>
                                 <th>الخصم</th>
@@ -402,15 +405,20 @@
         let ordersCache = [];
         const phoneNameInput = document.getElementById('p-name');
         const phoneMemoryInput = document.getElementById('p-memory');
+        const phoneSpecsInput = document.getElementById('p-specs');
 
-        if (phoneNameInput && phoneMemoryInput) {
+        if (phoneNameInput && phoneMemoryInput && phoneSpecsInput) {
             phoneNameInput.addEventListener('input', () => {
                 const suggestion = typeof getPhoneSpecs === 'function' ? getPhoneSpecs(phoneNameInput.value) : '';
-                const previousSuggestion = phoneMemoryInput.dataset.autoSuggested || '';
-                if (!phoneMemoryInput.value.trim() || phoneMemoryInput.value === previousSuggestion) {
-                    phoneMemoryInput.value = suggestion;
+                const previousSuggestion = phoneSpecsInput.dataset.autoSuggested || '';
+                if (!phoneSpecsInput.value.trim() || phoneSpecsInput.value === previousSuggestion) {
+                    phoneSpecsInput.value = suggestion;
                 }
-                phoneMemoryInput.dataset.autoSuggested = suggestion;
+                phoneSpecsInput.dataset.autoSuggested = suggestion;
+                if (!phoneMemoryInput.value.trim() || phoneMemoryInput.value === phoneMemoryInput.dataset.autoSuggestedMemory) {
+                    phoneMemoryInput.value = suggestion.split('|')[0]?.trim() || '';
+                }
+                phoneMemoryInput.dataset.autoSuggestedMemory = suggestion.split('|')[0]?.trim() || '';
             });
         }
 
@@ -432,7 +440,6 @@
             const resPhones = await fetch(`${SUPABASE_URL}/rest/v1/phones?select=*&order=id.desc`, { headers: HEADERS });
             phonesCache = await resPhones.json() || [];
             document.getElementById('total-phones').innerText = phonesCache.length;
-            document.getElementById('import-btn').style.display = phonesCache.length === 0 ? 'block' : 'none';
             const brandOptions = document.getElementById('brand-options');
             const knownBrands = new Set(['iPhone', 'Samsung', 'Redmi', 'Huawei', 'Vivo', 'LG', 'الإكسسوارات']);
             phonesCache.forEach(p => { if (p.brand) knownBrands.add(p.brand); });
@@ -455,19 +462,21 @@
                   <td><img src="${escapeTableValue(p.image_url)}" class="thumb" alt=""></td>
                   <td>${escapeTableValue(p.name)}<br><small>${escapeTableValue(p.memory || '128GB')}</small></td>
                   <td>${escapeTableValue(p.brand || 'غير محدد')}</td>
+                  <td>${escapeTableValue(p.specs || (String(p.memory || '').includes('|') ? p.memory : '—'))}</td>
                   <td>${Number(p.sell_price || 0).toLocaleString('ar-YE')} ريال<br><small>قبل: ${originalPrice > 0 ? originalPrice.toLocaleString('ar-YE') : '-'}</small></td>
                   <td>${qty}</td>
                   <td><span class="${discountEnabled ? 'badge-ok' : 'badge-out'}">${discountEnabled ? 'مفعل' : 'متوقف'}</span></td>
                   <td>${statusBadge}</td>
                   <td>
                     <button class="btn-sm" onclick="editPhonePrice(${p.id}, ${Number(p.sell_price || 0)})">تعديل السعر</button>
-                    <button class="btn-sm" onclick="editPhoneDescription(${Number(p.id)})">تعديل الوصف</button>
+                    <button class="btn-sm" onclick="editPhoneSpecs(${Number(p.id)})">تعديل المواصفات</button>
                     <button class="btn-sm ${discountEnabled ? 'btn-red' : 'btn-green'}" onclick="toggleDiscount(${p.id}, ${discountEnabled ? 'false' : 'true'}, 'phones')">${discountEnabled ? 'إيقاف الخصم' : 'تفعيل الخصم'}</button>
                     <button class="btn-red btn-sm" onclick="deletePhone(${p.id}, '${escapeTableValue(p.image_url)}')">حذف المنتج</button>
                   </td>
                 </tr>`;
                 select.innerHTML += `<option value="${p.id}">${p.name} - المتبقي: ${qty}</option>`;
             });
+            applyPhonesSearch();
 
             await loadOrders();
             await loadAccessories();
@@ -747,9 +756,27 @@
 
         async function toggleDiscount(id, enabled, table) {
             const activating = enabled === 'true';
+            let updates = { discount_enabled: activating };
+            if (table === 'phones') {
+                const phone = phonesCache.find(item => Number(item.id) === Number(id));
+                if (!phone) return alert('تعذر العثور على الهاتف. حدّث القائمة وحاول مجدداً.');
+                if (activating) {
+                    const oldPrice = Number(phone.sell_price || 0);
+                    if (oldPrice <= 0) return alert('يجب تحديد سعر البيع الحالي قبل تفعيل الخصم.');
+                    const enteredPrice = prompt('أدخل السعر الجديد بعد الخصم:', '');
+                    if (enteredPrice === null) return;
+                    const discountedPrice = Number(enteredPrice);
+                    if (!Number.isFinite(discountedPrice) || discountedPrice <= 0 || discountedPrice >= oldPrice) {
+                        return alert('يجب أن يكون سعر الخصم صحيحاً وأقل من السعر الحالي.');
+                    }
+                    updates = { original_price: oldPrice, sell_price: discountedPrice, discount_enabled: true };
+                } else if (Number(phone.original_price || 0) > 0) {
+                    updates.sell_price = Number(phone.original_price);
+                }
+            }
             const res = await fetch(`${SUPABASE_URL}/rest/v1/${table}?id=eq.${id}`, {
                 method: 'PATCH', headers: HEADERS,
-                body: JSON.stringify({ discount_enabled: activating })
+                body: JSON.stringify(updates)
             });
             if (!res.ok) return alert('تعذر تحديث حالة الخصم. يرجى المحاولة مرة أخرى.');
             table === 'accessories' ? loadAccessories() : loadDashboard();
@@ -800,7 +827,8 @@
             const btn = document.getElementById('add-btn');
             const brand = document.getElementById('p-brand').value.trim();
             const name = document.getElementById('p-name').value.trim();
-            const memory = document.getElementById('p-memory').value.trim() || '128GB';
+            const specs = document.getElementById('p-specs').value.trim();
+            const memory = document.getElementById('p-memory').value.trim() || specs.split('|')[0]?.trim() || '128GB';
             const buy_price = Number(document.getElementById('p-buy').value || 0);
             const sell_price = Number(document.getElementById('p-sell').value);
             const stock = Math.max(0, Number(document.getElementById('p-stock').value ?? 5));
@@ -822,12 +850,15 @@
 
             await fetch(`${SUPABASE_URL}/rest/v1/phones`, {
                 method: 'POST', headers: HEADERS,
-                body: JSON.stringify({ brand, name, memory, buy_price, sell_price, stock, status, original_price, discount_enabled, image_url: imageUrl })
+                body: JSON.stringify({ brand, name, memory, specs, buy_price, sell_price, stock, status, original_price, discount_enabled, image_url: imageUrl })
             });
 
             alert('تم نشر الهاتف وتحديث الموقع بنجاح!');
             document.getElementById('p-name').value = '';
             document.getElementById('p-memory').value = '';
+            document.getElementById('p-specs').value = '';
+            delete document.getElementById('p-specs').dataset.autoSuggested;
+            delete document.getElementById('p-memory').dataset.autoSuggestedMemory;
             delete document.getElementById('p-memory').dataset.autoSuggested;
             document.getElementById('p-sell').value = '';
             document.getElementById('p-buy').value = '';
@@ -847,31 +878,32 @@
             alert('تم الحفظ وتحديث الموقع تلقائياً!');
         }
 
-        async function editPhoneDescription(id) {
+        async function editPhoneSpecs(id) {
             const phone = phonesCache.find(item => Number(item.id) === Number(id));
             if (!phone) return alert('تعذر العثور على الهاتف. حدّث القائمة وحاول مجدداً.');
-            const currentDescription = String(phone.memory || '').trim();
-            const isMemoryOnly = /^\d+\s?GB$/i.test(currentDescription);
-            const suggestion = typeof getPhoneSpecs === 'function' ? getPhoneSpecs(phone.name) : '';
-            const initialValue = (!currentDescription || isMemoryOnly) && suggestion
-                ? suggestion
-                : currentDescription;
-            const description = prompt(`تعديل وصف ومواصفات ${phone.name}:`, initialValue);
-            if (description === null) return;
+            const initialValue = String(phone.specs || (String(phone.memory || '').includes('|') ? phone.memory : '')).trim();
+            const specs = prompt(`تعديل المواصفات الكاملة لـ ${phone.name}:`, initialValue);
+            if (specs === null) return;
 
             const response = await fetch(`${SUPABASE_URL}/rest/v1/phones?id=eq.${Number(id)}`, {
                 method: 'PATCH',
                 headers: HEADERS,
-                body: JSON.stringify({ memory: description.trim() })
+                body: JSON.stringify({ specs: specs.trim() })
             });
-            if (!response.ok) {
-                alert('تعذر حفظ الوصف في Supabase. يرجى المحاولة مرة أخرى.');
-                return;
-            }
-            phone.memory = description.trim();
-            alert('تم حفظ الوصف وتحديث الموقع تلقائياً!');
+            if (!response.ok) return alert('تعذر حفظ المواصفات في Supabase. يرجى المحاولة مرة أخرى.');
+            phone.specs = specs.trim();
+            alert('تم حفظ المواصفات وتحديث الموقع تلقائياً!');
             await loadDashboard();
         }
+
+        function applyPhonesSearch() {
+            const query = document.getElementById('phones-search').value.trim().toLocaleLowerCase('ar');
+            document.querySelectorAll('#phones-list tr').forEach(row => {
+                row.hidden = !row.textContent.toLocaleLowerCase('ar').includes(query);
+            });
+        }
+
+        document.getElementById('phones-search').addEventListener('input', applyPhonesSearch);
 
         async function updateStock(id, newStock) {
             const safeStock = Math.max(0, newStock);
@@ -934,38 +966,6 @@
             loadDashboard();
         }
 
-        async function importAllCatalog() {
-            if (typeof extraProducts === 'undefined') return alert('تأكد من وجود ملف osama.js');
-            const btn = document.getElementById('import-btn');
-            btn.innerText = 'جاري استيراد جميع الهواتف...'; btn.disabled = true;
-
-            const existingNames = new Set(phonesCache.map(p => p.name.trim().toLowerCase()));
-            const rows = [];
-            for (const [brand, items] of Object.entries(extraProducts)) {
-                const imgDir = brand === 'redmi' ? '0-Redmi' : brand === 'iphone' ? 'iphone' : brand === 'lg' ? 'LG' : brand;
-                for (const [file, name] of items) {
-                    if (!existingNames.has(name.trim().toLowerCase())) {
-                        rows.push({
-                            brand, name, memory: getPhoneSpecs(name) || '128GB', buy_price: 0, sell_price: 0, stock: 5, status: 'متوفر',
-                            original_price: 0, discount_enabled: false,
-                            image_url: `./${imgDir}/${encodeURI(file)}`
-                        });
-                        existingNames.add(name.trim().toLowerCase());
-                    }
-                }
-            }
-
-            if (rows.length > 0) {
-                await fetch(`${SUPABASE_URL}/rest/v1/phones`, {
-                    method: 'POST', headers: HEADERS, body: JSON.stringify(rows)
-                });
-                alert(`تم استيراد ${rows.length} هاتف بنجاح!`);
-            } else {
-                alert('جميع هواتف المتجر مستوردة مسبقاً!');
-            }
-            btn.innerText = '📥 استيراد جميع هواتف المتجر إلى قاعدة البيانات (مرة واحدة)'; btn.disabled = false;
-            loadDashboard();
-        }
     </script>
 </body>
 
