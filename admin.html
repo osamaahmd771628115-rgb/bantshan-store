@@ -1032,7 +1032,7 @@
                 const enabled = a.discount_enabled === true || a.discount_enabled === 'true';
                 const qty = Number(a.stock ?? 0);
                 const id = Number(a.id);
-                return `<article class="admin-phone-card admin-accessory-card">
+                return `<article class="admin-phone-card phone-admin-card admin-accessory-card">
                     <div class="admin-phone-heading">
                         <img src="${escapeTableValue(a.image_url || '')}" alt="${escapeTableValue(a.name || 'إكسسوار')}" loading="lazy">
                         <div>

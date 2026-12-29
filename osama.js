@@ -399,9 +399,9 @@ function applyProductVisibility() {
     const isAccessory = card.dataset.productType === 'accessory';
     const isSpecialOffer = card.dataset.productType === 'special-offer';
     const matchesBrand = activeProductFilter === 'all'
-      ? !isSpecialOffer
+      ? !isAccessory && !isSpecialOffer
       : activeProductFilter === 'offers'
-        ? isSpecialOffer || (!isAccessory && card.dataset.discountEnabled === 'true')
+        ? isSpecialOffer || card.dataset.discountEnabled === 'true'
         : activeProductFilter === 'accessories'
           ? isAccessory
           : !isSpecialOffer && brand === activeProductFilter;
